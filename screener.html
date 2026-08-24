@@ -566,7 +566,7 @@
             let watchlist = all.filter(s => userLists[s.ticker]?.category === 'watchlist');
             let filtered = all.filter(s => {
                 if (userLists[s.ticker] && ['holding', 'watchlist'].includes(userLists[s.ticker].category)) return false; 
-                if (activeStrategy === 'short_term') return s.flow_5d > 0 && s.rsi < 40 && s.valRating >= 3;
+                if (activeStrategy === 'short_term') return s.flow_5d > 0 && s.flow_10d > 0 && s.mfi < 45 && s.valRating >= 3;
                 if (activeStrategy === 'long_term') return s.valRating >= 3 && s.rsi < 35 && s.price < s.sma200;
                 if (activeStrategy === 'ultimate_resonance') return ['[2]+ 🌱 胎', '[2] 🌱 胎', '[3]+ 🍼 養', '[3] 🍼 養', '[4]+ 🚀 長生 (爆發)', '[4] 🚀 長生 (爆發)', '[4]- 🚀 長生 (爆發)'].includes(s.bazi.label) && s.valRating >= 3;
             });
