@@ -323,7 +323,7 @@
             }).catch(() => alert('複製失敗。'));
         });
 
-        // 🎯 輕量化的 TSV 產生器，現在只吃單一 Record！
+        // 🎯 更新後的 TSV 產生器 (對齊 60 個欄位)
         function generateTsvString(ticker, records) {
             const latest = records[0]; const prevData = records.length > 1 ? records[1] : {};
             const mfiVal = latest.mfi !== undefined && latest.mfi !== null ? formatNum(latest.mfi, 2) : 'N/A';
@@ -349,24 +349,31 @@
             tsv += `Market Cap (M)\t${formatNum(latest.market_cap_million, 2)}\n`;
             tsv += `P/E Ratio\t${formatNum(latest.pe_ratio, 2)}\n`;
             tsv += `P/B Ratio\t${formatNum(latest.pb_ratio, 2)}\n`;
+            tsv += `PEG Ratio\t${formatNum(latest.peg_ratio, 2)}\n`;
             tsv += `Dividend Yield (%)\t${formatNum(latest.dividend_yield, 2)}\n`;
             tsv += `ROE\t${formatNum(latest.roe, 3)}\n`;
             tsv += `Beta\t${formatNum(latest.beta, 3)}\n`;
+            tsv += `Debt/Equity (%)\t${formatNum(latest.debt_to_equity, 3)}\n`;
             tsv += `52W High / Low\t${formatNum(latest.week_52_high, 2)} / ${formatNum(latest.week_52_low, 2)} (距低位: ${dist52WLowText})\n`;
-            tsv += `Avg Vol 10D / 3M\t${formatNum(latest.avg_vol_10d_million, 3)}\n\n`;
+            tsv += `Avg Vol 10D / 3M\t${formatNum(latest.avg_vol_10d_million, 3)} / ${formatNum(latest.avg_vol_3m_million, 3)}\n`;
+            tsv += `Target Mean Px\t${formatNum(latest.target_mean_price, 2)}\n`;
+            tsv += `Free Cash Flow (M)\t${formatNum(latest.free_cash_flow_million, 2)}\n\n`;
             tsv += `--- SECTION 2: SMART MONEY ---\n`;
             tsv += `Pre-Uptrend Signal\t${latest.pre_uptrend_signal || 'N/A'}\n`;
             tsv += `RS vs Market\t${formatNum(latest.rs_vs_market, 2)}\n`;
             tsv += `ATR\t${formatNum(latest.atr, 3)}\n`;
-            tsv += `RVOL\t${formatNum(latest.rvol, 2)}\n\n`;
+            tsv += `RVOL\t${formatNum(latest.rvol, 2)}\n`;
+            tsv += `Vol Spark\t${latest.vol_spark || 'No'}\n`;
+            tsv += `Squeeze Alert\t${latest.squeeze_alert || 'No'}\n`;
+            tsv += `OBV Divergence\t${latest.obv_divergence || 'No'}\n\n`;
             tsv += `--- SECTION 4: MONEY FLOW ---\n`;
             tsv += `Last 5 Days (Accum)\t${formatNum(latest.money_flow_5d_million, 2)}\n`;
             tsv += `Last 10 Days (Accum)\t${formatNum(latest.money_flow_10d_million, 2)}\n`;
             tsv += `Daily 1D Flow:\n`;
             records.forEach((row, i) => { tsv += `Day -${i} (${row.trading_date.slice(5)})\t${formatNum(row.money_flow_million, 2)}\n`; });
             tsv += `\n--- SECTION 3: HISTORICAL TECHNICALS ---\n`;
-            tsv += `Date\tClose\tOpen\tHigh\tLow\tChg(%)\tVol(M)\tRVOL\tSMA5\tSMA10\tSMA20\tSMA50\tSMA200\tMACD\tRSI\tADX\tKDJ_J\tOBV(M)\tSharpe\n`;
-            records.forEach(r => tsv += `${r.trading_date}\t${formatNum(r.current_price,3)}\t${formatNum(r.open_price,3)}\t${formatNum(r.high_price,3)}\t${formatNum(r.low_price,3)}\t${formatNum(r.change_pct,2)}%\t${formatNum(r.vol_million,3)}\t${formatNum(r.rvol,2)}\t${formatNum(r.sma5,3)}\t${formatNum(r.sma10,3)}\t${formatNum(r.sma20,3)}\t${formatNum(r.sma50,3)}\t${formatNum(r.sma200,3)}\t${formatNum(r.macd,3)}\t${formatNum(r.rsi,2)}\t${formatNum(r.adx,2)}\t${formatNum(r.kdj_j,2)}\t${formatNum(r.obv_millions,3)}\t${formatNum(r.sharpe_ratio_20d,3)}\n`);
+            tsv += `Date\tClose\tOpen\tHigh\tLow\tChg(%)\tVol(M)\tRVOL\tSMA5\tSMA10\tSMA20\tSMA50\tSMA200\tMACD\tRSI\tADX\tKDJ_K\tKDJ_D\tKDJ_J\tOBV(M)\tSharpe\n`;
+            records.forEach(r => tsv += `${r.trading_date}\t${formatNum(r.current_price,3)}\t${formatNum(r.open_price,3)}\t${formatNum(r.high_price,3)}\t${formatNum(r.low_price,3)}\t${formatNum(r.change_pct,2)}%\t${formatNum(r.vol_million,3)}\t${formatNum(r.rvol,2)}\t${formatNum(r.sma5,3)}\t${formatNum(r.sma10,3)}\t${formatNum(r.sma20,3)}\t${formatNum(r.sma50,3)}\t${formatNum(r.sma200,3)}\t${formatNum(r.macd,3)}\t${formatNum(r.rsi,2)}\t${formatNum(r.adx,2)}\t${formatNum(r.kdj_k,2)}\t${formatNum(r.kdj_d,2)}\t${formatNum(r.kdj_j,2)}\t${formatNum(r.obv_millions,3)}\t${formatNum(r.sharpe_ratio_20d,3)}\n`);
             return tsv;
         }
 
@@ -424,7 +431,7 @@
         async function fetchMacroData() {
             document.getElementById('stock-table-body').innerHTML = `<tr><td colspan="10" class="p-8 text-center text-blue-600 font-bold animate-pulse">🔄 正在抓取全市場巨觀數據 (輕量引擎)...</td></tr>`;
             try {
-                // 🎯 輕量化：現在只需要查一個表！
+                // 已經與最新的 60 個欄位對齊，這裡保留卡片預覽所需的欄位以確保載入速度
                 const multiCols = 'ticker, asset_type, company_name, sector, current_price, sma5, sma20, sma200, macd, rsi, kdj_j, obv_divergence, pre_uptrend_signal, rvol, pe_ratio, dividend_yield, value_rating, roe, money_flow_million, money_flow_5d_million, money_flow_10d_million, mfi, turnover_rate, turnover_signal, rating_hybrid, risk_note, pullback_signal, atr, extracted_at';
                 const [mHK, mUS] = await Promise.all([
                     supabaseClient.from('multi_stock_analysis_hk').select(multiCols).eq('trading_date', document.getElementById('hk-date').value).limit(10000),
@@ -638,7 +645,6 @@
             content.innerHTML = `<div class="p-8 text-center animate-pulse text-indigo-600 font-bold">⏳ 正在為 ${ticker} 抓取過去 ${historyDays} 天的分析報告...</div>`;
 
             try {
-                // 🎯 輕量化：卡片展開也只向單一表請求資料
                 const multiTable = activeMarket === 'HK' ? 'multi_stock_analysis_hk' : 'multi_stock_analysis_sp500';
                 const res = await supabaseClient.from(multiTable).select('*').eq('ticker', ticker).order('trading_date', { ascending: false }).limit(historyDays);
 
@@ -672,6 +678,7 @@
 
                 const etfBadgeCard = isETF ? '<span class="px-2.5 py-1 bg-indigo-600 text-white text-xs font-bold rounded shadow-sm border border-indigo-700 ml-3 align-text-bottom tracking-wider">📦 ETF</span>' : '';
 
+                // 🎯 [重點修復] 移除了重複的收起卡片按鈕，並對齊 HTML 結構
                 const headerHtml = `
                     <div class="flex justify-between items-start p-4 ${isETF ? 'bg-indigo-50 border-indigo-200' : 'bg-gray-50 border-gray-200'} border-b">
                         <div class="flex-1">
@@ -692,14 +699,11 @@
                             </div>
                             ${notePreviewHtml}
                         </div>
-                        <!-- 🎯 升級點：明確區分「市場收盤日」與「腳本執行時間」 -->
                         <div class="flex flex-col items-end gap-2 text-sm text-right mt-1 ml-4 min-w-[160px]">
                             <div class="bg-indigo-50 px-3 py-2 rounded-lg border border-indigo-200 text-xs text-gray-700 text-right w-full shadow-inner">
                                 <span class="text-indigo-800 font-bold text-sm">收盤日期：${latest.trading_date}</span><br>
                                 <span class="text-gray-500 text-[11px]">(資料擷取: ${formatDateTime(latest.extracted_at)})</span>
                             </div>
-                            <button onclick="toggleAnalysis('${ticker}')" class="text-xs text-blue-600 hover:text-blue-800 font-bold mt-2 border border-blue-300 px-3 py-1.5 rounded bg-white shadow-sm transition-colors">🔼 收起卡片</button>
-                        </div>
                             <button onclick="toggleAnalysis('${ticker}')" class="text-xs text-blue-600 hover:text-blue-800 font-bold mt-2 border border-blue-300 px-3 py-1.5 rounded bg-white shadow-sm transition-colors">🔼 收起卡片</button>
                         </div>
                     </div>
@@ -708,13 +712,16 @@
                 let historyRows = ""; let moneyFlowDailyRows = ""; 
                 records.forEach((row, i) => {
                     const px = row.current_price; const prevR = records[i + 1] || {};
+                    // 🎯 [重點升級] 加入 KDJ_K, KDJ_D, Sharpe Ratio 顯示
                     historyRows += `
                         <tr class="hover:bg-blue-50 text-sm">
                             <td class="text-center">${row.trading_date}</td><td>${formatNum(px, 3)}</td><td>${formatNum(row.open_price, 3)}</td><td>${formatNum(row.high_price, 3)}</td><td>${formatNum(row.low_price, 3)}</td><td>${formatNum(row.change_pct, 2)}%</td>
                             <td class="${getCompareColorClass(row.vol_million, prevR.vol_million)}">${formatNum(row.vol_million, 3)}</td><td class="${getCompareColorClass(row.rvol, prevR.rvol)}">${formatNum(row.rvol, 2)}</td>
                             <td class="${checkHighlight(px, row.sma5)}">${formatNum(row.sma5, 3)}</td><td class="${checkHighlight(px, row.sma10)}">${formatNum(row.sma10, 3)}</td><td class="${checkHighlight(px, row.sma20)}">${formatNum(row.sma20, 3)}</td>
                             <td class="${checkHighlight(px, row.sma50)}">${formatNum(row.sma50, 3)}</td><td class="${checkHighlight(px, row.sma200)}">${formatNum(row.sma200, 3)}</td><td class="${getCompareColorClass(row.macd, prevR.macd)}">${formatNum(row.macd, 3)}</td>
-                            <td class="${getCompareColorClass(row.rsi, prevR.rsi)}">${formatNum(row.rsi, 2)}</td><td class="${getCompareColorClass(row.adx, prevR.adx)}">${formatNum(row.adx, 2)}</td><td class="${getCompareColorClass(row.kdj_j, prevR.kdj_j)}">${formatNum(row.kdj_j, 2)}</td><td class="${getCompareColorClass(row.obv_millions, prevR.obv_millions)}">${formatNum(row.obv_millions, 3)}</td>
+                            <td class="${getCompareColorClass(row.rsi, prevR.rsi)}">${formatNum(row.rsi, 2)}</td><td class="${getCompareColorClass(row.adx, prevR.adx)}">${formatNum(row.adx, 2)}</td>
+                            <td class="${getCompareColorClass(row.kdj_k, prevR.kdj_k)}">${formatNum(row.kdj_k, 2)}</td><td class="${getCompareColorClass(row.kdj_d, prevR.kdj_d)}">${formatNum(row.kdj_d, 2)}</td><td class="${getCompareColorClass(row.kdj_j, prevR.kdj_j)}">${formatNum(row.kdj_j, 2)}</td>
+                            <td class="${getCompareColorClass(row.obv_millions, prevR.obv_millions)}">${formatNum(row.obv_millions, 3)}</td><td class="${getCompareColorClass(row.sharpe_ratio_20d, prevR.sharpe_ratio_20d)}">${formatNum(row.sharpe_ratio_20d, 3)}</td>
                         </tr>`;
                     moneyFlowDailyRows += `<div class="grid grid-cols-2 text-sm gap-y-1"><span class="text-gray-600">Day -${i} (${row.trading_date.slice(5)})</span><span class="text-right font-medium ${getFlowColor(row.money_flow_million)}">${formatNum(row.money_flow_million, 2)}</span></div>`;
                 });
@@ -728,11 +735,15 @@
                                     <span class="text-gray-600">Market Cap (M)</span><span class="text-right font-medium">${formatNum(latest.market_cap_million, 2)}</span>
                                     <span class="text-gray-600">P/E Ratio</span><span class="text-right font-medium">${formatNum(latest.pe_ratio, 2)}</span>
                                     <span class="text-gray-600">P/B Ratio</span><span class="text-right font-medium">${formatNum(latest.pb_ratio, 2)}</span>
+                                    <span class="text-gray-600">PEG Ratio</span><span class="text-right font-medium">${formatNum(latest.peg_ratio, 2)}</span>
                                     <span class="text-gray-600">Dividend Yield (%)</span><span class="text-right font-medium">${formatNum(latest.dividend_yield, 2)}</span>
                                     <span class="text-gray-600">ROE</span><span class="text-right font-medium">${formatNum(latest.roe, 3)}</span>
                                     <span class="text-gray-600">Beta</span><span class="text-right font-medium">${formatNum(latest.beta, 3)}</span>
+                                    <span class="text-gray-600">Debt/Equity (%)</span><span class="text-right font-medium">${formatNum(latest.debt_to_equity, 3)}</span>
                                     <span class="text-gray-600">52 Wk High / Low</span><span class="text-right font-medium">${formatNum(latest.week_52_high, 2)} / ${formatNum(latest.week_52_low, 2)}</span>
                                     <span class="text-gray-600">Avg Vol 10D / 3M</span><span class="text-right font-medium">${formatNum(latest.avg_vol_10d_million, 3)} / ${formatNum(latest.avg_vol_3m_million, 3)}</span>
+                                    <span class="text-gray-600">Target Mean Px</span><span class="text-right font-medium">${formatNum(latest.target_mean_price, 2)}</span>
+                                    <span class="text-gray-600">Free Cash Flow (M)</span><span class="text-right font-medium">${formatNum(latest.free_cash_flow_million, 2)}</span>
                                 </div>
                             </div>
                             <div class="flex-1 min-w-[280px]">
@@ -742,7 +753,10 @@
                                     <span class="text-gray-600">ATR</span>${getCompareHtml(latest.atr, prevData.atr, 3, 'pct')}
                                     <span class="text-gray-600">RVOL</span>${getCompareHtml(latest.rvol, prevData.rvol, 2, 'pct')}
                                     <span class="text-gray-600">BB Width Rank</span>${getCompareHtml(latest.bb_width_rank, prevData.bb_width_rank, 2, 'abs')}
+                                    <span class="text-gray-600">Vol Spark</span><span class="text-right font-bold ${latest.vol_spark==='Yes'?'text-red-600':'text-gray-700'}">${latest.vol_spark||'No'}</span>
+                                    <span class="text-gray-600">Squeeze Alert</span><span class="text-right font-bold ${latest.squeeze_alert==='Yes'?'text-amber-600':'text-gray-700'}">${latest.squeeze_alert||'No'}</span>
                                     <span class="text-gray-600 pt-2 border-t mt-1">Pre-Uptrend</span>${getTextCompareHtml(latest.pre_uptrend_signal, prevData.pre_uptrend_signal, 'N/A', 'font-bold text-red-600', 'pt-2 border-t mt-1')}
+                                    <span class="text-gray-600 pt-2 border-t mt-1">OBV Div.</span><span class="text-right font-bold pt-2 border-t mt-1 ${latest.obv_divergence==='Yes'?'text-green-600':'text-gray-500'}">${latest.obv_divergence||'No'}</span>
                                     <span class="text-gray-600">Pullback Signal</span><span class="text-right font-bold ${latest.pullback_signal==='BUY DIP'?'text-green-600':'text-gray-500'}">${latest.pullback_signal||'N/A'}</span>
                                     <span class="text-gray-600">Turnover Rate</span><span class="text-right font-bold">${formatNum(latest.turnover_rate, 2)}% (${latest.turnover_signal||'N/A'})</span>
                                 </div>
@@ -766,7 +780,7 @@
                         </div>
                         <div class="overflow-x-auto mb-6">
                             <table class="history-table">
-                                <thead><tr><th>Date</th><th>Close</th><th>Open</th><th>High</th><th>Low</th><th>Chg(%)</th><th>Vol(M)</th><th>RVOL</th><th>SMA5</th><th>SMA10</th><th>SMA20</th><th>SMA50</th><th>SMA200</th><th>MACD</th><th>RSI</th><th>ADX</th><th>KDJ_J</th><th>OBV(M)</th></tr></thead>
+                                <thead><tr><th>Date</th><th>Close</th><th>Open</th><th>High</th><th>Low</th><th>Chg(%)</th><th>Vol(M)</th><th>RVOL</th><th>SMA5</th><th>SMA10</th><th>SMA20</th><th>SMA50</th><th>SMA200</th><th>MACD</th><th>RSI</th><th>ADX</th><th>KDJ_K</th><th>KDJ_D</th><th>KDJ_J</th><th>OBV(M)</th><th>Sharpe</th></tr></thead>
                                 <tbody>${historyRows}</tbody>
                             </table>
                         </div>
