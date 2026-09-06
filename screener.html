@@ -25,7 +25,6 @@
         .history-table th, .history-table td { border: 1px solid #e5e7eb; padding: 0.4rem; text-align: right; white-space: nowrap; }
         .history-table th { background-color: #f3f4f6; text-align: center; font-weight: 600;}
         
-        /* ETF專屬行視覺 */
         .etf-row { background-color: #eff6ff !important; border-left: 4px solid #6366f1; }
         .etf-row:hover { background-color: #dbeafe !important; }
     </style>
@@ -33,13 +32,22 @@
 <body class="bg-gray-100 text-gray-800 font-sans min-h-screen p-6 relative">
     <script>
         const SUPABASE_URL = 'https://dfeqgzgjnkcinduhaqbx.supabase.co'; 
-        const SUPABASE_ANON_KEY = 'sb_publishable_eOJwtn52IK-ud7RAvZlXKQ_8Io078XT'; // 🔑 請記得換回您的真實 Key
+        const SUPABASE_ANON_KEY = 'sb_publishable_eOJwtn52IK-ud7RAvZlXKQ_8Io078XT'; // 🔑 請換回您的 Anon Key
         const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
         const formatNum = (num, decimals = 2) => num !== null && num !== undefined && !isNaN(num) ? Number(num).toFixed(decimals) : 'N/A';
         const checkHighlight = (price, sma) => (price !== null && sma !== null && Number(price) > Number(sma)) ? 'text-green-600 font-bold bg-green-50' : '';
         const getFlowColor = (flow) => flow === null || flow === undefined ? 'text-gray-800' : (flow > 0 ? 'text-green-600' : (flow < 0 ? 'text-red-600' : 'text-gray-800'));
         const formatPct = (v) => v ? (v*100).toFixed(1)+'%' : '-';
+
+        function formatDateTime(isoString) {
+            if (!isoString) return 'N/A';
+            const d = new Date(isoString);
+            const hh = String(d.getHours()).padStart(2, '0');
+            const mm = String(d.getMinutes()).padStart(2, '0');
+            const ss = String(d.getSeconds()).padStart(2, '0');
+            return `${d.toLocaleDateString('zh-HK')} ${hh}:${mm}:${ss}`;
+        }
 
         function getCompareColorClass(curr, prev) {
             if (curr === null || prev === null || prev === undefined || curr === undefined) return '';
@@ -70,10 +78,10 @@
             <div class="flex flex-wrap gap-3">
                 <a href="index.html" class="px-4 py-2 bg-white hover:bg-gray-50 text-gray-600 hover:text-blue-600 rounded-lg text-sm font-medium border border-gray-200 shadow-sm transition-colors">📊 綜合決策儀表板</a>
                 <a href="#" class="px-4 py-2 bg-blue-50 text-blue-700 rounded-lg text-sm font-bold border border-blue-200 shadow-sm cursor-default">👑 選股與深度分析</a>
-                <a href="stockanalysis.html" class="px-4 py-2 bg-white hover:bg-gray-50 text-gray-600 hover:text-blue-600 rounded-lg text-sm font-medium border border-gray-200 shadow-sm transition-colors">📈 數據分析儀表板</a>
+                <a href="advanced_dashboard.html" class="px-4 py-2 bg-white hover:bg-gray-50 text-indigo-600 hover:text-indigo-800 rounded-lg text-sm font-bold border border-indigo-200 shadow-sm transition-colors">🔥 進階大盤熱力圖</a>
             </div>
             <div class="flex flex-wrap items-center gap-2 w-full md:w-auto">
-                <input type="text" id="search-ticker" placeholder="🔍 搜尋代號或公司" class="w-full sm:w-64 bg-white border border-gray-300 rounded-lg text-sm px-4 py-2 outline-none focus:border-blue-500 shadow-sm">
+                <input type="text" id="search-ticker" placeholder="🔍 搜尋代號或全名" class="w-full sm:w-64 bg-white border border-gray-300 rounded-lg text-sm px-4 py-2 outline-none focus:border-blue-500 shadow-sm">
             </div>
         </nav>
 
@@ -115,66 +123,6 @@
             <div class="bg-blue-50/50 p-5 rounded-lg border border-blue-100 text-sm text-gray-700">
                 <p class="font-bold text-blue-900 mb-2 text-base">📌 當前篩選邏輯與參數：</p>
                 <ul id="strategy-desc" class="list-disc list-inside space-y-1.5 text-sm text-gray-600 mb-4"></ul>
-                
-                <!-- 🎯 全新升級：完整十二長生說明書 -->
-                <details class="bg-white rounded-lg border border-gray-200 shadow-sm mt-2">
-                    <summary class="cursor-pointer font-bold text-indigo-700 px-4 py-3 hover:bg-indigo-50 transition-colors list-none flex items-center justify-between border-b border-transparent">
-                        <span>💡 完整圖例說明：十二長生系統與微觀動能 (+/-)</span>
-                        <span class="text-xs bg-indigo-100 text-indigo-800 px-2 py-1 rounded">點擊展開</span>
-                    </summary>
-                    <div class="p-5 border-t border-gray-200 text-sm text-gray-700 space-y-6">
-                        
-                        <!-- Part 1: 十二長生定義 -->
-                        <div>
-                            <h3 class="font-bold text-lg text-gray-900 mb-3 border-l-4 border-indigo-500 pl-2">📖 第一部分：十二長生基礎定義</h3>
-                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                <div class="space-y-2">
-                                    <div class="bg-orange-50 p-2.5 rounded border border-orange-100"><span class="font-bold text-orange-800">[6] 🔥 帝旺:</span> RSI > 75 且 KDJ_J > 100 <br><span class="text-xs text-gray-500">極度超買亢奮，隨時見頂，切勿追高。</span></div>
-                                    <div class="bg-green-50 p-2.5 rounded border border-green-100"><span class="font-bold text-green-800">[5] 🌳 冠帶/臨官:</span> 現價 > 20日均線 <br><span class="text-xs text-gray-500">穩健主升段，趨勢已成型，持股續抱階段。</span></div>
-                                    <div class="bg-red-50 p-2.5 rounded border border-red-100"><span class="font-bold text-red-700">[4] 🚀 長生:</span> 現價 > 20日線 + RVOL > 1.5倍爆量 + MACD > 0 <br><span class="text-xs text-gray-500">主力帶量點火突破，生命週期的起漲點。</span></div>
-                                </div>
-                                <div class="space-y-2">
-                                    <div class="bg-lime-50 p-2.5 rounded border border-lime-100"><span class="font-bold text-lime-800">[3] 🍼 養:</span> 現價 <= 20日線，且 5D與10D資金皆為正數 <br><span class="text-xs text-gray-500">跌破月線但主力逆勢逢低吸籌，籌碼養育中。</span></div>
-                                    <div class="bg-pink-50 p-2.5 rounded border border-pink-100"><span class="font-bold text-pink-800">[2] 🌱 胎:</span> 現價 < 20日線，資金微流入且有背離/收斂訊號 <br><span class="text-xs text-gray-500">跌勢縮減，底部型態醞釀中，準備反轉。</span></div>
-                                    <div class="bg-slate-100 p-2.5 rounded border border-slate-300"><span class="font-bold text-slate-800">[1] ⚡ 絕:</span> 現價 < 200日年線，RSI < 30 且 KDJ_J < 0 <br><span class="text-xs text-gray-500">極度恐慌超賣區，長線價值浮現的接刀點。</span></div>
-                                    <div class="bg-gray-50 p-2.5 rounded border border-gray-200"><span class="font-bold text-gray-600">[7] 🍂 衰/死/墓:</span> 不符合上述任何條件 <br><span class="text-xs text-gray-500">無明確動能或主力護航，通常處於弱勢陰跌。</span></div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Part 2: 微觀動能 +/- -->
-                        <div>
-                            <h3 class="font-bold text-lg text-gray-900 mb-3 border-l-4 border-indigo-500 pl-2">⚙️ 第二部分：微觀動能 (+ / -) 判定標準</h3>
-                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                                <div class="bg-red-50 p-3 rounded border border-red-200 shadow-sm">
-                                    <h4 class="font-bold text-red-800 mb-1">【主升區】[6]帝旺 / [5]臨官 / [4]長生</h4>
-                                    <p class="text-xs mb-2 text-red-600">股價在月線之上。動能取決於 5日線與今日資金。</p>
-                                    <ul class="text-xs space-y-1.5 text-gray-700">
-                                        <li><strong class="text-green-600">(+) 踩油門加攻</strong>：現價 > 5日線 且 今日資金 > 0。</li>
-                                        <li><strong class="text-red-500">(-) 踩煞車洗盤</strong>：現價 < 5日線 且 今日資金 < 0。</li>
-                                        <li><strong class="text-gray-500">(無) 中性狀態</strong>：現價與資金方向互有矛盾。</li>
-                                    </ul>
-                                </div>
-                                <div class="bg-lime-50 p-3 rounded border border-lime-200 shadow-sm">
-                                    <h4 class="font-bold text-lime-800 mb-1">【打底區】[3]養 / [2]胎 / [1]絕</h4>
-                                    <p class="text-xs mb-2 text-lime-700">股價在月線之下。動能完全取決於主力單日真金白銀。</p>
-                                    <ul class="text-xs space-y-1.5 text-gray-700">
-                                        <li><strong class="text-green-600">(+) 積極護盤吸籌</strong>：今日單日資金 > 0。</li>
-                                        <li><strong class="text-red-500">(-) 倒貨任由破底</strong>：今日單日資金 < 0。</li>
-                                    </ul>
-                                </div>
-                                <div class="bg-gray-100 p-3 rounded border border-gray-300 shadow-sm">
-                                    <h4 class="font-bold text-gray-700 mb-1">【淘汰區】[7]衰/死/墓</h4>
-                                    <p class="text-xs mb-2 text-gray-500">失去防守。關注波段低點的支撐力道。</p>
-                                    <ul class="text-xs space-y-1.5 text-gray-700">
-                                        <li><strong class="text-green-600">(+) 嘗試止跌</strong>：今日單日資金 > 0。</li>
-                                        <li><strong class="text-red-500">(-) 陰跌不止</strong>：今日單日資金 < 0。</li>
-                                    </ul>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </details>
             </div>
         </header>
 
@@ -236,7 +184,7 @@
                 </div>
                 <div>
                     <label class="block text-sm font-bold text-gray-700 mb-1">✍️ 策略筆記 (Strategy Notes)</label>
-                    <textarea id="note-strategy" rows="4" placeholder="例如: 月尾在 7.1-7.14 區間買入，值搏率高，跌破季線止損..." class="w-full bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-indigo-500 focus:border-indigo-500 block p-2.5 outline-none resize-none"></textarea>
+                    <textarea id="note-strategy" rows="4" placeholder="例如: 買入點好，跌破季線止損..." class="w-full bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-indigo-500 focus:border-indigo-500 block p-2.5 outline-none resize-none"></textarea>
                 </div>
             </div>
             <div class="bg-gray-50 px-6 py-4 border-t border-gray-200 flex justify-end gap-3">
@@ -265,7 +213,7 @@
             'ultimate_resonance': `
                 <li><strong class="text-purple-700">命格要硬：</strong>Value Rating <span class="font-bold text-purple-700">>= 3</span>。</li>
                 <li><strong class="text-purple-700">十二長生狀態：</strong>系統精選處於 <span class="font-bold text-green-600">胎、養、長生</span> 的轉折潛力股。</li>
-                <li><strong class="text-gray-500">排序權重 (全新)：</strong><span class="font-bold">狀態優先 40%</span> (長生>養>胎) + <span class="font-bold">爆發動能 30%</span> (RVOL越大越高分) + <span class="font-bold">護城河 30%</span> (Value Rating)。</li>
+                <li><strong class="text-gray-500">排序權重：</strong><span class="font-bold">狀態優先 40%</span> + <span class="font-bold">爆發動能 30%</span> + <span class="font-bold">護城河 30%</span>。</li>
             `
         };
         
@@ -294,13 +242,7 @@
                 if (f1 > 0) { modifier = '+'; }
                 else if (f1 < 0) { modifier = '-'; baseClass += ' opacity-80'; }
             }
-
-            return { 
-                label: `[${stateNum}]${modifier} ${baseLabel}`, 
-                c: baseClass,
-                stateNum: stateNum,
-                modifier: modifier
-            };
+            return { label: `[${stateNum}]${modifier} ${baseLabel}`, c: baseClass, stateNum: stateNum, modifier: modifier };
         }
 
         window.switchTab = (m) => { activeMarket = m; executeScreenerLogic(); };
@@ -326,9 +268,18 @@
         window.openNoteModal = (ticker) => {
             window.currentNoteTicker = ticker;
             const data = userLists[ticker] || {};
+            const stockData = latestMarketData.find(s => s.ticker === ticker);
             document.getElementById('note-modal-title').innerText = `📝 ${ticker} 交易計畫`;
             document.getElementById('note-target-price').value = data.target_price || '';
-            document.getElementById('note-strategy').value = data.strategy_notes || '';
+            
+            let suggestion = "例如: 買入點好，跌破季線止損...";
+            if (stockData && stockData.atr && stockData.price) {
+                const sl = (stockData.price - (1.5 * stockData.atr)).toFixed(2);
+                suggestion = `【系統智能建議】\n目前的 ATR 為 ${stockData.atr.toFixed(3)}\n防守底線 (現價 - 1.5*ATR) 建議設於: $${sl}\n\n`;
+            }
+            if(!data.strategy_notes) document.getElementById('note-strategy').value = suggestion;
+            else document.getElementById('note-strategy').value = data.strategy_notes;
+            
             document.getElementById('note-modal').classList.remove('hidden');
         };
 
@@ -372,9 +323,10 @@
             }).catch(() => alert('複製失敗。'));
         });
 
-        function generateTsvString(ticker, records, sd, stockMacro) {
+        // 🎯 更新後的 TSV 產生器 (對齊 60 個欄位)
+        function generateTsvString(ticker, records) {
             const latest = records[0]; const prevData = records.length > 1 ? records[1] : {};
-            const mfiVal = stockMacro.mfi !== undefined && stockMacro.mfi !== null ? formatNum(stockMacro.mfi, 2) : 'N/A';
+            const mfiVal = latest.mfi !== undefined && latest.mfi !== null ? formatNum(latest.mfi, 2) : 'N/A';
             const changePct = latest.change_pct; const changeSign = changePct > 0 ? '+' : '';
             const week52Low = Number(latest.week_52_low) || 0;
             let dist52WLowText = 'N/A'; if (week52Low > 0) dist52WLowText = `+${(((Number(latest.current_price) - week52Low) / week52Low) * 100).toFixed(1)}%`;
@@ -388,11 +340,8 @@
             tsv += `Dist 52W Low:\t${dist52WLowText}\n`;
             tsv += `Sector:\t${latest.sector || 'N/A'}\n`;
             tsv += `Value Rating:\t${latest.value_rating || 'N/A'}\n`;
-            tsv += `Hybrid Rating:\t${sd.rating_hybrid || 'N/A'}\n`;
-            tsv += `SMA Trend:\t${sd.sma_trend || 'N/A'}\n`;
-            tsv += `MACD Momentum:\t${sd.macd_momentum || 'N/A'}\n`;
-            tsv += `Pullback Signal:\t${sd.pullback_signal || 'N/A'}\n`;
-            tsv += `Vol Squeeze:\t${sd.vol_squeeze || 'Normal'}\n`;
+            tsv += `Hybrid Rating:\t${latest.rating_hybrid || 'N/A'}\n`;
+            tsv += `Pullback Signal:\t${latest.pullback_signal || 'N/A'}\n`;
             tsv += `MFI:\t${mfiVal}\n`;
             tsv += `Date:\t${latest.trading_date} (${latest.market_status})\n`;
             tsv += `BaZi:\t${bazi.label}\n\n`;
@@ -407,17 +356,16 @@
             tsv += `Debt/Equity (%)\t${formatNum(latest.debt_to_equity, 3)}\n`;
             tsv += `52W High / Low\t${formatNum(latest.week_52_high, 2)} / ${formatNum(latest.week_52_low, 2)} (距低位: ${dist52WLowText})\n`;
             tsv += `Avg Vol 10D / 3M\t${formatNum(latest.avg_vol_10d_million, 3)} / ${formatNum(latest.avg_vol_3m_million, 3)}\n`;
-            tsv += `Target Mean Price\t${formatNum(latest.target_mean_price, 2)}\n`;
+            tsv += `Target Mean Px\t${formatNum(latest.target_mean_price, 2)}\n`;
             tsv += `Free Cash Flow (M)\t${formatNum(latest.free_cash_flow_million, 2)}\n\n`;
             tsv += `--- SECTION 2: SMART MONEY ---\n`;
             tsv += `Pre-Uptrend Signal\t${latest.pre_uptrend_signal || 'N/A'}\n`;
-            tsv += `BB Width Rank\t${formatNum(latest.bb_width_rank, 2)}\n`;
             tsv += `RS vs Market\t${formatNum(latest.rs_vs_market, 2)}\n`;
-            tsv += `Global Sector Trend %\t${formatNum(latest.global_sector_trend_pct, 2)}\n`;
             tsv += `ATR\t${formatNum(latest.atr, 3)}\n`;
-            tsv += `OBV Divergence\t${latest.obv_divergence || 'N/A'}\n`;
-            tsv += `Vol Spark\t${latest.vol_spark || 'N/A'}\n`;
-            tsv += `RVOL\t${formatNum(latest.rvol, 2)}\n\n`;
+            tsv += `RVOL\t${formatNum(latest.rvol, 2)}\n`;
+            tsv += `Vol Spark\t${latest.vol_spark || 'No'}\n`;
+            tsv += `Squeeze Alert\t${latest.squeeze_alert || 'No'}\n`;
+            tsv += `OBV Divergence\t${latest.obv_divergence || 'No'}\n\n`;
             tsv += `--- SECTION 4: MONEY FLOW ---\n`;
             tsv += `Last 5 Days (Accum)\t${formatNum(latest.money_flow_5d_million, 2)}\n`;
             tsv += `Last 10 Days (Accum)\t${formatNum(latest.money_flow_10d_million, 2)}\n`;
@@ -425,7 +373,7 @@
             records.forEach((row, i) => { tsv += `Day -${i} (${row.trading_date.slice(5)})\t${formatNum(row.money_flow_million, 2)}\n`; });
             tsv += `\n--- SECTION 3: HISTORICAL TECHNICALS ---\n`;
             tsv += `Date\tClose\tOpen\tHigh\tLow\tChg(%)\tVol(M)\tRVOL\tSMA5\tSMA10\tSMA20\tSMA50\tSMA200\tMACD\tRSI\tADX\tKDJ_K\tKDJ_D\tKDJ_J\tOBV(M)\tSharpe\n`;
-            records.forEach(r => tsv += `${r.trading_date}\t${formatNum(r.close_price||r.current_price,3)}\t${formatNum(r.open_price,3)}\t${formatNum(r.high_price,3)}\t${formatNum(r.low_price,3)}\t${formatNum(r.change_pct,2)}%\t${formatNum(r.vol_million,3)}\t${formatNum(r.rvol,2)}\t${formatNum(r.sma5,3)}\t${formatNum(r.sma10,3)}\t${formatNum(r.sma20,3)}\t${formatNum(r.sma50,3)}\t${formatNum(r.sma200,3)}\t${formatNum(r.macd,3)}\t${formatNum(r.rsi,2)}\t${formatNum(r.adx,2)}\t${formatNum(r.kdj_k,2)}\t${formatNum(r.kdj_d,2)}\t${formatNum(r.kdj_j,2)}\t${formatNum(r.obv_millions,3)}\t${formatNum(r.sharpe_ratio_20d,3)}\n`);
+            records.forEach(r => tsv += `${r.trading_date}\t${formatNum(r.current_price,3)}\t${formatNum(r.open_price,3)}\t${formatNum(r.high_price,3)}\t${formatNum(r.low_price,3)}\t${formatNum(r.change_pct,2)}%\t${formatNum(r.vol_million,3)}\t${formatNum(r.rvol,2)}\t${formatNum(r.sma5,3)}\t${formatNum(r.sma10,3)}\t${formatNum(r.sma20,3)}\t${formatNum(r.sma50,3)}\t${formatNum(r.sma200,3)}\t${formatNum(r.macd,3)}\t${formatNum(r.rsi,2)}\t${formatNum(r.adx,2)}\t${formatNum(r.kdj_k,2)}\t${formatNum(r.kdj_d,2)}\t${formatNum(r.kdj_j,2)}\t${formatNum(r.obv_millions,3)}\t${formatNum(r.sharpe_ratio_20d,3)}\n`);
             return tsv;
         }
 
@@ -441,18 +389,11 @@
                 const ticker = tickers[i];
                 try {
                     const multiTable = activeMarket === 'HK' ? 'multi_stock_analysis_hk' : 'multi_stock_analysis_sp500';
-                    const mfTable = activeMarket === 'HK' ? 'money_flow_hk' : 'money_flow_sp500';
-                    const [multiRes, mfRes, sdRes] = await Promise.all([
-                        supabaseClient.from(multiTable).select('*').eq('ticker', ticker).order('trading_date', { ascending: false }).limit(historyDays),
-                        supabaseClient.from(mfTable).select('ticker, MFI, Record_Date, money_flow_million').eq('ticker', ticker).order('Record_Date', { ascending: false }).limit(historyDays),
-                        supabaseClient.from('stock_data').select('*').eq('ticker', ticker).order('date', { ascending: false }).limit(1)
-                    ]);
-                    if (!multiRes.data || multiRes.data.length === 0) continue;
+                    const res = await supabaseClient.from(multiTable).select('*').eq('ticker', ticker).order('trading_date', { ascending: false }).limit(historyDays);
+                    if (!res.data || res.data.length === 0) continue;
                     const records = []; const seenDates = new Set();
-                    multiRes.data.forEach(r => { if(!seenDates.has(r.trading_date)) { seenDates.add(r.trading_date); records.push(r); } });
-                    const sd = sdRes.data && sdRes.data.length > 0 ? sdRes.data[0] : {};
-                    const stockMacro = latestMarketData.find(x => x.ticker === ticker) || {};
-                    bulkTsv += generateTsvString(ticker, records, sd, stockMacro) + `\n=================================================================\n\n`;
+                    res.data.forEach(r => { if(!seenDates.has(r.trading_date)) { seenDates.add(r.trading_date); records.push(r); } });
+                    bulkTsv += generateTsvString(ticker, records) + `\n=================================================================\n\n`;
                 } catch (e) { console.error('Fetch failed for', ticker, e); }
             }
 
@@ -478,37 +419,33 @@
 
         async function fetchInitialData() {
             const [{ data: hD }, { data: uD }, { data: pD }] = await Promise.all([
-                supabaseClient.from('money_flow_hk').select('Record_Date').order('Record_Date', { ascending: false }).limit(1),
-                supabaseClient.from('money_flow_sp500').select('Record_Date').order('Record_Date', { ascending: false }).limit(1),
+                supabaseClient.from('multi_stock_analysis_hk').select('trading_date').order('trading_date', { ascending: false }).limit(1),
+                supabaseClient.from('multi_stock_analysis_sp500').select('trading_date').order('trading_date', { ascending: false }).limit(1),
                 supabaseClient.from('my_portfolio').select('ticker, category, target_price, strategy_notes')
             ]);
-            if(hD?.length) document.getElementById('hk-date').value = hD[0].Record_Date.slice(0,10);
-            if(uD?.length) document.getElementById('us-date').value = uD[0].Record_Date.slice(0,10);
+            if(hD?.length) document.getElementById('hk-date').value = hD[0].trading_date.slice(0,10);
+            if(uD?.length) document.getElementById('us-date').value = uD[0].trading_date.slice(0,10);
             userLists = {}; if(pD) pD.forEach(r => userLists[r.ticker] = { category: r.category, target_price: r.target_price, strategy_notes: r.strategy_notes });
         }
 
         async function fetchMacroData() {
-            document.getElementById('stock-table-body').innerHTML = `<tr><td colspan="10" class="p-8 text-center text-blue-600 font-bold animate-pulse">🔄 正在抓取全市場巨觀數據...</td></tr>`;
+            document.getElementById('stock-table-body').innerHTML = `<tr><td colspan="10" class="p-8 text-center text-blue-600 font-bold animate-pulse">🔄 正在抓取全市場巨觀數據 (輕量引擎)...</td></tr>`;
             try {
-                const multiCols = 'ticker, asset_type, company_name, sector, current_price, sma5, sma20, sma200, macd, rsi, kdj_j, obv_divergence, pre_uptrend_signal, rvol, pe_ratio, dividend_yield, value_rating, roe, money_flow_million, money_flow_5d_million, money_flow_10d_million';
-                const [mHK, mUS, mfHK, mfUS] = await Promise.all([
+                // 已經與最新的 60 個欄位對齊，這裡保留卡片預覽所需的欄位以確保載入速度
+                const multiCols = 'ticker, asset_type, company_name, sector, current_price, sma5, sma20, sma200, macd, rsi, kdj_j, obv_divergence, pre_uptrend_signal, rvol, pe_ratio, dividend_yield, value_rating, roe, money_flow_million, money_flow_5d_million, money_flow_10d_million, mfi, turnover_rate, turnover_signal, rating_hybrid, risk_note, pullback_signal, atr, extracted_at';
+                const [mHK, mUS] = await Promise.all([
                     supabaseClient.from('multi_stock_analysis_hk').select(multiCols).eq('trading_date', document.getElementById('hk-date').value).limit(10000),
-                    supabaseClient.from('multi_stock_analysis_sp500').select(multiCols).eq('trading_date', document.getElementById('us-date').value).limit(10000),
-                    supabaseClient.from('money_flow_hk').select('ticker, MFI').eq('Record_Date', document.getElementById('hk-date').value).limit(10000),
-                    supabaseClient.from('money_flow_sp500').select('ticker, MFI').eq('Record_Date', document.getElementById('us-date').value).limit(10000)
+                    supabaseClient.from('multi_stock_analysis_sp500').select(multiCols).eq('trading_date', document.getElementById('us-date').value).limit(10000)
                 ]);
-
-                const mfiMapHK = {}; (mfHK.data||[]).forEach(r => mfiMapHK[r.ticker] = r.MFI);
-                const mfiMapUS = {}; (mfUS.data||[]).forEach(r => mfiMapUS[r.ticker] = r.MFI);
 
                 const hkData = []; const seenHK = new Set();
                 [...(mHK.data||[])].reverse().forEach(r => {
-                    if(!seenHK.has(r.ticker)) { seenHK.add(r.ticker); hkData.push({...r, market: 'HK', mfi: mfiMapHK[r.ticker]}); }
+                    if(!seenHK.has(r.ticker)) { seenHK.add(r.ticker); hkData.push({...r, market: 'HK'}); }
                 });
 
                 const usData = []; const seenUS = new Set();
                 [...(mUS.data||[])].reverse().forEach(r => {
-                    if(!seenUS.has(r.ticker)) { seenUS.add(r.ticker); usData.push({...r, market: 'US', mfi: mfiMapUS[r.ticker]}); }
+                    if(!seenUS.has(r.ticker)) { seenUS.add(r.ticker); usData.push({...r, market: 'US'}); }
                 });
 
                 latestMarketData = [...hkData, ...usData];
@@ -522,13 +459,21 @@
                 price: r.current_price, sma5: r.sma5, sma20: r.sma20, sma200: r.sma200, macd: r.macd,
                 mfi: r.mfi, rsi: r.rsi, kdj_j: r.kdj_j, rvol: r.rvol, obvDiv: r.obv_divergence === 'Yes', preUp: r.pre_uptrend_signal || '',
                 flow_1d: r.money_flow_million||0, flow_5d: r.money_flow_5d_million||0, flow_10d: r.money_flow_10d_million||0,
-                pe: r.pe_ratio||0, divYield: r.dividend_yield||0, valRating: r.value_rating||0, roe: r.roe||0, score: 0
+                pe: r.pe_ratio||0, divYield: r.dividend_yield||0, valRating: r.value_rating||0, roe: r.roe||0, score: 0,
+                atr: r.atr, extracted_at: r.extracted_at
             };
         }
 
         function executeScreenerLogic() {
             document.getElementById('strategy-desc').innerHTML = strategyTexts[activeStrategy];
+            const searchTerm = document.getElementById('search-ticker').value.trim().toLowerCase();
+            
             let all = latestMarketData.filter(r => r.market === activeMarket).map(processStock);
+            
+            if (searchTerm) {
+                all = all.filter(s => s.ticker.toLowerCase().includes(searchTerm) || (s.name && s.name.toLowerCase().includes(searchTerm)));
+            }
+
             all.forEach(s => s.bazi = getBaZiState(s));
 
             const maxF5 = Math.max(...all.map(s => s.flow_5d), 1);
@@ -553,7 +498,6 @@
                     if (s.bazi.label.includes('長生')) stateScore = 40;
                     else if (s.bazi.label.includes('養')) stateScore = 20;
                     else if (s.bazi.label.includes('胎')) stateScore = 10;
-                    
                     const momentumScore = Math.min((s.rvol || 0) / 2.0, 1) * 30;
                     const valScore = (s.valRating / 5) * 30;
                     finalScore = stateScore + momentumScore + valScore;
@@ -566,6 +510,7 @@
             let watchlist = all.filter(s => userLists[s.ticker]?.category === 'watchlist');
             let filtered = all.filter(s => {
                 if (userLists[s.ticker] && ['holding', 'watchlist'].includes(userLists[s.ticker].category)) return false; 
+                if (searchTerm) return true;
                 if (activeStrategy === 'short_term') return s.flow_5d > 0 && s.flow_10d > 0 && s.mfi < 45 && s.valRating >= 3;
                 if (activeStrategy === 'long_term') return s.valRating >= 3 && s.rsi < 35 && s.price < s.sma200;
                 if (activeStrategy === 'ultimate_resonance') return ['[2]+ 🌱 胎', '[2] 🌱 胎', '[3]+ 🍼 養', '[3] 🍼 養', '[4]+ 🚀 長生 (爆發)', '[4] 🚀 長生 (爆發)', '[4]- 🚀 長生 (爆發)'].includes(s.bazi.label) && s.valRating >= 3;
@@ -573,7 +518,6 @@
 
             const sorter = (a, b) => b.score - a.score;
             holding.sort(sorter); watchlist.sort(sorter); filtered.sort(sorter);
-
             renderTable(holding, watchlist, filtered);
         }
 
@@ -599,9 +543,7 @@
             const createRow = (s, renderCategory) => {
                 const tr = document.createElement('tr');
                 let bg = 'hover:bg-blue-50 border-b border-gray-100';
-                
                 if(s.assetType === 'ETF') bg = 'etf-row border-b border-blue-200';
-                
                 if(renderCategory==='holding') bg = 'bg-yellow-50/60 hover:bg-yellow-100 border-b border-yellow-200';
                 if(renderCategory==='watchlist') bg = 'bg-teal-50/40 hover:bg-teal-100 border-b border-teal-100';
                 
@@ -636,7 +578,7 @@
                         <div class="font-bold text-blue-900 hover:text-blue-600 cursor-pointer font-mono tracking-tight text-base transition-colors" onclick="copyTicker(event, '${s.ticker}')" title="點擊左鍵複製代號">
                             ${s.ticker}${etfBadge}
                         </div>
-                        <div class="text-xs text-gray-500 truncate w-32 pointer-events-none">${s.name}</div>
+                        <div class="text-xs text-gray-500 truncate w-48 pointer-events-none" title="${s.name}">${s.name}</div>
                     </td>
                     <td class="py-3 px-4 text-center pointer-events-none"><span class="px-2.5 py-1 text-xs border rounded-md shadow-sm ${s.bazi.c}">${s.bazi.label}</span></td>
                     <td class="py-3 px-4 text-center pointer-events-none">
@@ -704,24 +646,16 @@
 
             try {
                 const multiTable = activeMarket === 'HK' ? 'multi_stock_analysis_hk' : 'multi_stock_analysis_sp500';
-                const mfTable = activeMarket === 'HK' ? 'money_flow_hk' : 'money_flow_sp500';
-                
-                const [multiRes, mfRes, sdRes] = await Promise.all([
-                    supabaseClient.from(multiTable).select('*').eq('ticker', ticker).order('trading_date', { ascending: false }).limit(historyDays),
-                    supabaseClient.from(mfTable).select('ticker, MFI, Record_Date, money_flow_million').eq('ticker', ticker).order('Record_Date', { ascending: false }).limit(historyDays),
-                    supabaseClient.from('stock_data').select('*').eq('ticker', ticker).order('date', { ascending: false }).limit(1)
-                ]);
+                const res = await supabaseClient.from(multiTable).select('*').eq('ticker', ticker).order('trading_date', { ascending: false }).limit(historyDays);
 
-                if (!multiRes.data || multiRes.data.length === 0) { content.innerHTML = `<div class="p-8 text-red-500">無法取得歷史數據。</div>`; return; }
+                if (!res.data || res.data.length === 0) { content.innerHTML = `<div class="p-8 text-red-500">無法取得歷史數據。</div>`; return; }
 
                 const records = []; const seenDates = new Set();
-                multiRes.data.forEach(r => { if(!seenDates.has(r.trading_date)) { seenDates.add(r.trading_date); records.push(r); } });
+                res.data.forEach(r => { if(!seenDates.has(r.trading_date)) { seenDates.add(r.trading_date); records.push(r); } });
 
                 const latest = records[0]; const prevData = records.length > 1 ? records[1] : {};
-                const sd = sdRes.data && sdRes.data.length > 0 ? sdRes.data[0] : {};
-                const stockMacro = latestMarketData.find(x => x.ticker === ticker) || {};
-                const mfiVal = stockMacro.mfi !== undefined && stockMacro.mfi !== null ? formatNum(stockMacro.mfi, 2) : 'N/A';
-                const isETF = (latest.asset_type === 'ETF' || stockMacro.assetType === 'ETF');
+                const mfiVal = latest.mfi !== undefined && latest.mfi !== null ? formatNum(latest.mfi, 2) : 'N/A';
+                const isETF = (latest.asset_type === 'ETF');
 
                 const changePct = latest.change_pct; const changeColor = changePct > 0 ? 'text-green-600' : (changePct < 0 ? 'text-red-600' : 'text-gray-500'); const changeSign = changePct > 0 ? '+' : '';
                 const week52Low = Number(latest.week_52_low) || 0; let dist52WLowText = 'N/A'; if (week52Low > 0) dist52WLowText = `+${(((Number(latest.current_price) - week52Low) / week52Low) * 100).toFixed(1)}%`;
@@ -744,44 +678,50 @@
 
                 const etfBadgeCard = isETF ? '<span class="px-2.5 py-1 bg-indigo-600 text-white text-xs font-bold rounded shadow-sm border border-indigo-700 ml-3 align-text-bottom tracking-wider">📦 ETF</span>' : '';
 
+                // 🎯 [重點修復] 移除了重複的收起卡片按鈕，並對齊 HTML 結構
                 const headerHtml = `
                     <div class="flex justify-between items-start p-4 ${isETF ? 'bg-indigo-50 border-indigo-200' : 'bg-gray-50 border-gray-200'} border-b">
                         <div class="flex-1">
-                            <div class="flex items-center gap-6 mb-3">
-                                <span class="text-xl font-bold text-blue-900 w-24">${ticker}</span>
-                                <span class="text-sm text-gray-600 truncate w-40">${latest.company_name || 'N/A'}${etfBadgeCard}</span>
-                                <span class="text-lg font-bold text-gray-800">${formatNum(latest.current_price, 3)}</span>
+                            <div class="flex flex-wrap items-center gap-x-4 gap-y-2 mb-3">
+                                <span class="text-xl font-bold text-blue-900 min-w-[80px]">${ticker}</span>
+                                <span class="text-sm text-gray-700 font-medium" title="${latest.company_name || 'N/A'}">${latest.company_name || 'N/A'}${etfBadgeCard}</span>
+                                <span class="text-lg font-bold text-gray-800 ml-auto">${formatNum(latest.current_price, 3)}</span>
                                 <span class="${changeColor} font-bold text-sm">${changeSign}${formatNum(changePct, 2)}%</span>
-                                <span class="px-2.5 py-1 text-xs border rounded-md shadow-sm ${bazi.c} ml-4">${bazi.label}</span>
+                                <span class="px-2.5 py-1 text-xs border rounded-md shadow-sm ${bazi.c} ml-2">${bazi.label}</span>
                             </div>
-                            <div class="flex items-center gap-3 text-sm font-medium">
+                            <div class="flex flex-wrap items-center gap-2 text-sm font-medium mt-2">
                                 <span class="px-3 py-1 bg-blue-100 text-blue-800 rounded shadow-sm">Sector: ${latest.sector || 'N/A'}</span>
                                 <span class="px-3 py-1 bg-blue-50 text-blue-700 border border-blue-200 rounded shadow-sm">距52W低: ${dist52WLowText}</span>
                                 <span class="px-3 py-1 bg-purple-100 text-purple-800 rounded shadow-sm">Val: ${latest.value_rating || 'N/A'}</span>
-                                <span class="px-3 py-1 bg-indigo-100 text-indigo-800 rounded shadow-sm">評級: ${sd.rating_hybrid || 'N/A'}</span>
+                                <span class="px-3 py-1 bg-indigo-100 text-indigo-800 rounded shadow-sm">評級: ${latest.rating_hybrid || 'N/A'}</span>
                                 <span class="px-3 py-1 bg-teal-100 text-teal-800 rounded shadow-sm">MFI: ${mfiVal}</span>
                                 <span class="px-3 py-1 rounded shadow-sm ${latest.pre_uptrend_signal !== 'No' ? 'bg-yellow-100 text-red-600 font-bold border border-yellow-200' : 'bg-gray-100 text-gray-600'}">Signal: ${latest.pre_uptrend_signal || 'No'}</span>
                             </div>
                             ${notePreviewHtml}
                         </div>
-                        <div class="flex flex-col items-end gap-2 text-sm text-right mt-1">
-                            <span class="text-gray-500 text-xs">最後更新: ${latest.trading_date} <br> (${latest.market_status})</span>
-                            <button onclick="toggleAnalysis('${ticker}')" class="text-xs text-blue-600 hover:text-blue-800 font-bold mt-2 border border-blue-300 px-2 py-1 rounded bg-white shadow-sm transition-colors">🔼 收起卡片</button>
+                        <div class="flex flex-col items-end gap-2 text-sm text-right mt-1 ml-4 min-w-[160px]">
+                            <div class="bg-indigo-50 px-3 py-2 rounded-lg border border-indigo-200 text-xs text-gray-700 text-right w-full shadow-inner">
+                                <span class="text-indigo-800 font-bold text-sm">收盤日期：${latest.trading_date}</span><br>
+                                <span class="text-gray-500 text-[11px]">(資料擷取: ${formatDateTime(latest.extracted_at)})</span>
+                            </div>
+                            <button onclick="toggleAnalysis('${ticker}')" class="text-xs text-blue-600 hover:text-blue-800 font-bold mt-2 border border-blue-300 px-3 py-1.5 rounded bg-white shadow-sm transition-colors">🔼 收起卡片</button>
                         </div>
                     </div>
                 `;
 
                 let historyRows = ""; let moneyFlowDailyRows = ""; 
                 records.forEach((row, i) => {
-                    const px = row.close_price || row.current_price; const prevR = records[i + 1] || {};
+                    const px = row.current_price; const prevR = records[i + 1] || {};
+                    // 🎯 [重點升級] 加入 KDJ_K, KDJ_D, Sharpe Ratio 顯示
                     historyRows += `
                         <tr class="hover:bg-blue-50 text-sm">
                             <td class="text-center">${row.trading_date}</td><td>${formatNum(px, 3)}</td><td>${formatNum(row.open_price, 3)}</td><td>${formatNum(row.high_price, 3)}</td><td>${formatNum(row.low_price, 3)}</td><td>${formatNum(row.change_pct, 2)}%</td>
                             <td class="${getCompareColorClass(row.vol_million, prevR.vol_million)}">${formatNum(row.vol_million, 3)}</td><td class="${getCompareColorClass(row.rvol, prevR.rvol)}">${formatNum(row.rvol, 2)}</td>
                             <td class="${checkHighlight(px, row.sma5)}">${formatNum(row.sma5, 3)}</td><td class="${checkHighlight(px, row.sma10)}">${formatNum(row.sma10, 3)}</td><td class="${checkHighlight(px, row.sma20)}">${formatNum(row.sma20, 3)}</td>
                             <td class="${checkHighlight(px, row.sma50)}">${formatNum(row.sma50, 3)}</td><td class="${checkHighlight(px, row.sma200)}">${formatNum(row.sma200, 3)}</td><td class="${getCompareColorClass(row.macd, prevR.macd)}">${formatNum(row.macd, 3)}</td>
-                            <td class="${getCompareColorClass(row.rsi, prevR.rsi)}">${formatNum(row.rsi, 2)}</td><td class="${getCompareColorClass(row.adx, prevR.adx)}">${formatNum(row.adx, 2)}</td><td class="${getCompareColorClass(row.kdj_k, prevR.kdj_k)}">${formatNum(row.kdj_k, 2)}</td>
-                            <td class="${getCompareColorClass(row.kdj_d, prevR.kdj_d)}">${formatNum(row.kdj_d, 2)}</td><td class="${getCompareColorClass(row.kdj_j, prevR.kdj_j)}">${formatNum(row.kdj_j, 2)}</td><td class="${getCompareColorClass(row.obv_millions, prevR.obv_millions)}">${formatNum(row.obv_millions, 3)}</td>
+                            <td class="${getCompareColorClass(row.rsi, prevR.rsi)}">${formatNum(row.rsi, 2)}</td><td class="${getCompareColorClass(row.adx, prevR.adx)}">${formatNum(row.adx, 2)}</td>
+                            <td class="${getCompareColorClass(row.kdj_k, prevR.kdj_k)}">${formatNum(row.kdj_k, 2)}</td><td class="${getCompareColorClass(row.kdj_d, prevR.kdj_d)}">${formatNum(row.kdj_d, 2)}</td><td class="${getCompareColorClass(row.kdj_j, prevR.kdj_j)}">${formatNum(row.kdj_j, 2)}</td>
+                            <td class="${getCompareColorClass(row.obv_millions, prevR.obv_millions)}">${formatNum(row.obv_millions, 3)}</td><td class="${getCompareColorClass(row.sharpe_ratio_20d, prevR.sharpe_ratio_20d)}">${formatNum(row.sharpe_ratio_20d, 3)}</td>
                         </tr>`;
                     moneyFlowDailyRows += `<div class="grid grid-cols-2 text-sm gap-y-1"><span class="text-gray-600">Day -${i} (${row.trading_date.slice(5)})</span><span class="text-right font-medium ${getFlowColor(row.money_flow_million)}">${formatNum(row.money_flow_million, 2)}</span></div>`;
                 });
@@ -795,8 +735,7 @@
                                     <span class="text-gray-600">Market Cap (M)</span><span class="text-right font-medium">${formatNum(latest.market_cap_million, 2)}</span>
                                     <span class="text-gray-600">P/E Ratio</span><span class="text-right font-medium">${formatNum(latest.pe_ratio, 2)}</span>
                                     <span class="text-gray-600">P/B Ratio</span><span class="text-right font-medium">${formatNum(latest.pb_ratio, 2)}</span>
-                                    <span class="text-gray-600">Free Cash Flow (M)</span><span class="text-right font-medium">${formatNum(latest.free_cash_flow_million, 2)}</span>
-                                    <span class="text-gray-600 pt-2 border-t mt-1">PEG Ratio</span><span class="text-right font-medium pt-2 border-t mt-1">${formatNum(latest.peg_ratio, 2)}</span>
+                                    <span class="text-gray-600">PEG Ratio</span><span class="text-right font-medium">${formatNum(latest.peg_ratio, 2)}</span>
                                     <span class="text-gray-600">Dividend Yield (%)</span><span class="text-right font-medium">${formatNum(latest.dividend_yield, 2)}</span>
                                     <span class="text-gray-600">ROE</span><span class="text-right font-medium">${formatNum(latest.roe, 3)}</span>
                                     <span class="text-gray-600">Beta</span><span class="text-right font-medium">${formatNum(latest.beta, 3)}</span>
@@ -804,21 +743,22 @@
                                     <span class="text-gray-600">52 Wk High / Low</span><span class="text-right font-medium">${formatNum(latest.week_52_high, 2)} / ${formatNum(latest.week_52_low, 2)}</span>
                                     <span class="text-gray-600">Avg Vol 10D / 3M</span><span class="text-right font-medium">${formatNum(latest.avg_vol_10d_million, 3)} / ${formatNum(latest.avg_vol_3m_million, 3)}</span>
                                     <span class="text-gray-600">Target Mean Px</span><span class="text-right font-medium">${formatNum(latest.target_mean_price, 2)}</span>
+                                    <span class="text-gray-600">Free Cash Flow (M)</span><span class="text-right font-medium">${formatNum(latest.free_cash_flow_million, 2)}</span>
                                 </div>
                             </div>
                             <div class="flex-1 min-w-[280px]">
                                 <h3 class="font-bold text-blue-900 border-b pb-1 mb-2 text-sm">--- SECTION 2: SMART MONEY ---</h3>
                                 <div class="grid grid-cols-2 text-sm gap-y-2 gap-x-4 items-center">
-                                    <span class="text-gray-600">SMA Trend</span><span class="text-right font-bold ${sd.sma_trend==='Bullish'?'text-green-600':(sd.sma_trend==='Bearish'?'text-red-600':'text-gray-700')}">${sd.sma_trend||'N/A'}</span>
-                                    <span class="text-gray-600">MACD Mom.</span><span class="text-right font-bold ${sd.macd_momentum==='Positive'?'text-green-600':(sd.macd_momentum==='Negative'?'text-red-600':'text-gray-700')}">${sd.macd_momentum||'N/A'}</span>
                                     <span class="text-gray-600">RS vs Market</span>${getCompareHtml(latest.rs_vs_market, prevData.rs_vs_market, 2, 'abs')}
                                     <span class="text-gray-600">ATR</span>${getCompareHtml(latest.atr, prevData.atr, 3, 'pct')}
                                     <span class="text-gray-600">RVOL</span>${getCompareHtml(latest.rvol, prevData.rvol, 2, 'pct')}
                                     <span class="text-gray-600">BB Width Rank</span>${getCompareHtml(latest.bb_width_rank, prevData.bb_width_rank, 2, 'abs')}
+                                    <span class="text-gray-600">Vol Spark</span><span class="text-right font-bold ${latest.vol_spark==='Yes'?'text-red-600':'text-gray-700'}">${latest.vol_spark||'No'}</span>
+                                    <span class="text-gray-600">Squeeze Alert</span><span class="text-right font-bold ${latest.squeeze_alert==='Yes'?'text-amber-600':'text-gray-700'}">${latest.squeeze_alert||'No'}</span>
                                     <span class="text-gray-600 pt-2 border-t mt-1">Pre-Uptrend</span>${getTextCompareHtml(latest.pre_uptrend_signal, prevData.pre_uptrend_signal, 'N/A', 'font-bold text-red-600', 'pt-2 border-t mt-1')}
-                                    <span class="text-gray-600">Vol Squeeze</span><span class="text-right font-bold ${sd.vol_squeeze==='Squeeze (Ready)'?'text-amber-600':'text-gray-700'}">${sd.vol_squeeze||'Normal'}</span>
-                                    <span class="text-gray-600">Pullback Signal</span><span class="text-right font-bold ${sd.pullback_signal==='BUY DIP'?'text-green-600':'text-gray-500'}">${sd.pullback_signal||'N/A'}</span>
-                                    <span class="text-gray-600">Global Sector %</span><span class="text-right font-medium">${formatNum(latest.global_sector_trend_pct, 2)}</span>
+                                    <span class="text-gray-600 pt-2 border-t mt-1">OBV Div.</span><span class="text-right font-bold pt-2 border-t mt-1 ${latest.obv_divergence==='Yes'?'text-green-600':'text-gray-500'}">${latest.obv_divergence||'No'}</span>
+                                    <span class="text-gray-600">Pullback Signal</span><span class="text-right font-bold ${latest.pullback_signal==='BUY DIP'?'text-green-600':'text-gray-500'}">${latest.pullback_signal||'N/A'}</span>
+                                    <span class="text-gray-600">Turnover Rate</span><span class="text-right font-bold">${formatNum(latest.turnover_rate, 2)}% (${latest.turnover_signal||'N/A'})</span>
                                 </div>
                             </div>
                             <div class="flex-1 min-w-[280px] bg-gray-50 p-4 rounded-lg border border-gray-200 shadow-inner">
@@ -840,14 +780,14 @@
                         </div>
                         <div class="overflow-x-auto mb-6">
                             <table class="history-table">
-                                <thead><tr><th>Date</th><th>Close</th><th>Open</th><th>High</th><th>Low</th><th>Chg(%)</th><th>Vol(M)</th><th>RVOL</th><th>SMA5</th><th>SMA10</th><th>SMA20</th><th>SMA50</th><th>SMA200</th><th>MACD</th><th>RSI</th><th>ADX</th><th>KDJ_K</th><th>KDJ_D</th><th>KDJ_J</th><th>OBV(M)</th></tr></thead>
+                                <thead><tr><th>Date</th><th>Close</th><th>Open</th><th>High</th><th>Low</th><th>Chg(%)</th><th>Vol(M)</th><th>RVOL</th><th>SMA5</th><th>SMA10</th><th>SMA20</th><th>SMA50</th><th>SMA200</th><th>MACD</th><th>RSI</th><th>ADX</th><th>KDJ_K</th><th>KDJ_D</th><th>KDJ_J</th><th>OBV(M)</th><th>Sharpe</th></tr></thead>
                                 <tbody>${historyRows}</tbody>
                             </table>
                         </div>
                     </div>
                 `;
 
-                window.clipboardDataMap[ticker] = generateTsvString(ticker, records, sd, stockMacro);
+                window.clipboardDataMap[ticker] = generateTsvString(ticker, records);
                 content.innerHTML = `<div class="analysis-card text-left ${isETF ? 'border-indigo-300 shadow-md' : ''}">${headerHtml}${bodyHtml}</div>`;
                 windowCache[ticker] = true;
 
