@@ -104,16 +104,16 @@
                         </label>
                     </div>
 
-                    <!-- 新增：資產類型與流動性過濾列 -->
+                    <!-- 資產類型與流動性過濾列 -->
                     <div class="flex flex-wrap items-center gap-3 pt-1">
-                        <div class="flex bg-gray-100 p-1 rounded-lg border border-gray-200 text-xs font-bold">
-                            <button id="asset-all" onclick="switchAssetFilter('ALL')" class="asset-btn px-3 py-1.5 rounded-md bg-white text-blue-700 shadow-sm transition-all">全部標的</button>
-                            <button id="asset-etf" onclick="switchAssetFilter('ETF')" class="asset-btn px-3 py-1.5 rounded-md text-gray-500 hover:text-gray-800 transition-all">📦 僅看 ETF</button>
-                            <button id="asset-equity" onclick="switchAssetFilter('EQUITY')" class="asset-btn px-3 py-1.5 rounded-md text-gray-500 hover:text-gray-800 transition-all">🏢 僅看個股</button>
+                        <div class="flex bg-gray-100 p-1 rounded-lg border border-gray-200 text-sm font-bold">
+                            <button id="asset-all" onclick="switchAssetFilter('ALL')" class="asset-btn px-3.5 py-1.5 rounded-md bg-white text-blue-700 shadow-sm transition-all">全部標的</button>
+                            <button id="asset-etf" onclick="switchAssetFilter('ETF')" class="asset-btn px-3.5 py-1.5 rounded-md text-gray-500 hover:text-gray-800 transition-all">僅看 ETF</button>
+                            <button id="asset-equity" onclick="switchAssetFilter('EQUITY')" class="asset-btn px-3.5 py-1.5 rounded-md text-gray-500 hover:text-gray-800 transition-all">僅看個股</button>
                         </div>
-                        <label class="flex items-center gap-2 cursor-pointer bg-amber-50 hover:bg-amber-100/80 px-3 py-1.5 rounded-lg border border-amber-200 text-xs font-bold text-amber-900 transition-colors">
+                        <label class="flex items-center gap-2 cursor-pointer bg-slate-50 hover:bg-slate-100 px-3.5 py-2 rounded-lg border border-gray-200 text-sm font-bold text-slate-700 transition-colors">
                             <input type="checkbox" id="filter-exclude-thin" checked onchange="executeScreenerLogic()" class="stock-checkbox">
-                            <span>💧 排除低流動性 (Thin)</span>
+                            <span>排除低流動性 (Thin)</span>
                         </label>
                     </div>
                 </div>
@@ -139,21 +139,20 @@
             </div>
         </header>
 
-        <!-- 新增：🤖 每日 AI 精選與宏觀廣度摘要面板 -->
-        <section id="ai-summary-section" class="bg-white border border-indigo-200 rounded-xl shadow-md overflow-hidden">
-            <div class="bg-gradient-to-r from-indigo-900 to-blue-900 px-6 py-3.5 flex flex-wrap justify-between items-center gap-3 text-white">
-                <div class="flex items-center gap-2.5">
-                    <span class="text-xl">🤖</span>
-                    <h2 class="text-base font-bold tracking-wide">每日 AI 精選 Top 5 與宏觀廣度摘要</h2>
-                    <span id="ai-summary-status" class="text-xs bg-indigo-700/80 px-2.5 py-0.5 rounded-full text-indigo-100">計算中...</span>
+        <!-- 每日市場廣度與策略精選總覽（專業金融終端風格，大字體設計） -->
+        <section id="ai-summary-section" class="bg-white border border-gray-200 rounded-xl shadow-md overflow-hidden">
+            <div class="bg-white border-b border-gray-200 px-6 py-4 flex flex-wrap justify-between items-center gap-3">
+                <div class="flex flex-wrap items-center gap-3">
+                    <h2 class="text-xl font-bold text-slate-900 tracking-tight">每日市場廣度與策略精選總覽</h2>
+                    <span id="ai-summary-status" class="text-sm font-semibold bg-slate-100 text-slate-700 px-3 py-1 rounded-md border border-gray-200 font-mono">載入中...</span>
                 </div>
-                <div class="flex items-center gap-2">
-                    <button onclick="copyAiSummaryText()" id="btn-copy-ai-summary" class="text-xs bg-white/15 hover:bg-white/25 text-white font-bold px-3 py-1.5 rounded-lg border border-white/20 transition-colors">📋 複製摘要報告</button>
-                    <button onclick="toggleAiPanel()" id="btn-toggle-ai-panel" class="text-xs bg-white text-indigo-900 font-bold px-3 py-1.5 rounded-lg hover:bg-indigo-50 transition-colors">🔼 收起</button>
+                <div class="flex items-center gap-2.5">
+                    <button onclick="copyAiSummaryText()" id="btn-copy-ai-summary" class="text-sm bg-white hover:bg-gray-50 text-slate-700 font-bold px-4 py-2 rounded-lg border border-gray-300 shadow-sm transition-colors">複製純文字摘要</button>
+                    <button onclick="toggleAiPanel()" id="btn-toggle-ai-panel" class="text-sm bg-slate-800 hover:bg-slate-700 text-white font-bold px-4 py-2 rounded-lg shadow-sm transition-colors">收起總覽</button>
                 </div>
             </div>
-            <div id="ai-summary-body" class="p-5 bg-slate-50/60 space-y-5 text-sm">
-                <p class="text-gray-500 text-center py-4">正在彙整港股與美股數據...</p>
+            <div id="ai-summary-body" class="p-6 bg-slate-50/70 space-y-6">
+                <p class="text-base text-gray-500 text-center py-6">正在彙整港股與美股市場數據...</p>
             </div>
         </section>
 
@@ -290,10 +289,48 @@
         window.switchStrategy = (s) => { activeStrategy = s; executeScreenerLogic(); };
         window.switchAssetFilter = (a) => {
             activeAssetFilter = a;
-            document.getElementById('asset-all').className = a === 'ALL' ? 'asset-btn px-3 py-1.5 rounded-md bg-white text-blue-700 shadow-sm transition-all' : 'asset-btn px-3 py-1.5 rounded-md text-gray-500 hover:text-gray-800 transition-all';
-            document.getElementById('asset-etf').className = a === 'ETF' ? 'asset-btn px-3 py-1.5 rounded-md bg-white text-indigo-700 shadow-sm transition-all' : 'asset-btn px-3 py-1.5 rounded-md text-gray-500 hover:text-gray-800 transition-all';
-            document.getElementById('asset-equity').className = a === 'EQUITY' ? 'asset-btn px-3 py-1.5 rounded-md bg-white text-emerald-700 shadow-sm transition-all' : 'asset-btn px-3 py-1.5 rounded-md text-gray-500 hover:text-gray-800 transition-all';
+            document.getElementById('asset-all').className = a === 'ALL' ? 'asset-btn px-3.5 py-1.5 rounded-md bg-white text-blue-700 shadow-sm transition-all' : 'asset-btn px-3.5 py-1.5 rounded-md text-gray-500 hover:text-gray-800 transition-all';
+            document.getElementById('asset-etf').className = a === 'ETF' ? 'asset-btn px-3.5 py-1.5 rounded-md bg-white text-indigo-700 shadow-sm transition-all' : 'asset-btn px-3.5 py-1.5 rounded-md text-gray-500 hover:text-gray-800 transition-all';
+            document.getElementById('asset-equity').className = a === 'EQUITY' ? 'asset-btn px-3.5 py-1.5 rounded-md bg-white text-emerald-700 shadow-sm transition-all' : 'asset-btn px-3.5 py-1.5 rounded-md text-gray-500 hover:text-gray-800 transition-all';
             executeScreenerLogic();
+        };
+
+        // 點擊總覽中的股票代號，自動切換市場並展開詳細分析卡片
+        window.jumpToStock = async (marketCode, ticker, strategyKey = null) => {
+            if (activeMarket !== marketCode) {
+                switchTab(marketCode);
+            }
+            if (strategyKey) {
+                const radio = document.querySelector(`input[name="strategy"][value="${strategyKey}"]`);
+                if (radio) {
+                    radio.checked = true;
+                    switchStrategy(strategyKey);
+                }
+            }
+            const searchInput = document.getElementById('search-ticker');
+            if (searchInput.value.trim() !== '') {
+                searchInput.value = '';
+                executeScreenerLogic();
+            }
+            setTimeout(() => {
+                const rowEl = document.getElementById(`expand-${ticker}`);
+                if (rowEl) {
+                    if (!rowEl.classList.contains('open')) {
+                        toggleAnalysis(ticker);
+                    }
+                    rowEl.previousElementSibling.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                } else {
+                    searchInput.value = ticker;
+                    executeScreenerLogic();
+                    setTimeout(() => {
+                        const r = document.getElementById(`expand-${ticker}`);
+                        if (r) {
+                            toggleAnalysis(ticker);
+                            r.previousElementSibling.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        }
+                    }, 100);
+                }
+            }, 80);
         };
 
         window.toggleAiPanel = () => {
@@ -301,10 +338,10 @@
             const btn = document.getElementById('btn-toggle-ai-panel');
             if (body.classList.contains('hidden')) {
                 body.classList.remove('hidden');
-                btn.innerText = '🔼 收起';
+                btn.innerText = '收起總覽';
             } else {
                 body.classList.add('hidden');
-                btn.innerText = '🔽 展開';
+                btn.innerText = '展開總覽';
             }
         };
 
@@ -313,7 +350,7 @@
             navigator.clipboard.writeText(window.latestAiSummaryPlainText).then(() => {
                 const btn = document.getElementById('btn-copy-ai-summary');
                 const orig = btn.innerText;
-                btn.innerText = '✅ 已複製摘要';
+                btn.innerText = '已複製摘要';
                 setTimeout(() => btn.innerText = orig, 1500);
             });
         };
@@ -599,7 +636,6 @@
             const topLong = computeStrategyScoresAndMatches(raw, 'long_term').slice(0, 5);
             const topBazi = computeStrategyScoresAndMatches(raw, 'ultimate_resonance').slice(0, 5);
 
-            // 統計多重策略共振次數
             const resonanceMap = {};
             [topShort, topLong, topBazi].forEach(list => {
                 list.forEach(item => {
@@ -607,7 +643,6 @@
                 });
             });
 
-            // 針對美股或港股，額外整理出跨策略最高分的 Top ETF 與 Top 個股（避免僅看單一類型遺漏）
             const allMatchedPool = {};
             [
                 ...computeStrategyScoresAndMatches(raw, 'ultimate_resonance'),
@@ -648,73 +683,99 @@
             const hkSum = buildMarketSummary('HK', hkDate);
             const usSum = buildMarketSummary('US', usDate);
 
-            document.getElementById('ai-summary-status').innerText = `HK ${hkDate} (${hkSum.total}檔) | US ${usDate} (${usSum.total}檔)`;
+            document.getElementById('ai-summary-status').innerText = `HK ${hkDate} (${hkSum.total}檔) · US ${usDate} (${usSum.total}檔)`;
 
-            const renderPickList = (title, items, resonanceMap, accentClass) => {
+            const renderPickList = (title, items, resonanceMap, accentClass, borderAccent, marketCode, strategyKey = null) => {
                 if (!items || items.length === 0) {
-                    return `<div class="bg-white p-3 rounded-lg border border-gray-200"><div class="font-bold text-xs ${accentClass} mb-1.5">${title}</div><div class="text-xs text-gray-400">無符合條件標的 (已排除 Thin)</div></div>`;
+                    return `
+                        <div class="bg-white p-5 rounded-xl border border-gray-200 ${borderAccent} shadow-sm">
+                            <div class="font-bold text-base ${accentClass} mb-2">${title}</div>
+                            <div class="text-sm text-gray-400 py-2">無符合條件標的（已排除 Thin）</div>
+                        </div>`;
                 }
                 const rows = items.map((s, idx) => {
                     const resCnt = resonanceMap[s.ticker] || 1;
-                    const resBadge = resCnt > 1 ? `<span class="ml-1 px-1 py-0.5 bg-amber-100 text-amber-800 rounded text-[10px] font-bold">⭐x${resCnt}</span>` : '';
-                    const etfTag = s.assetType === 'ETF' ? '<span class="ml-1 px-1 py-0.5 bg-indigo-100 text-indigo-700 rounded text-[10px] font-bold">ETF</span>' : '';
+                    const resBadge = resCnt > 1 ? `<span class="ml-1.5 px-2 py-0.5 bg-amber-100 text-amber-800 rounded text-xs font-bold border border-amber-200">共振 ×${resCnt}</span>` : '';
+                    const etfTag = s.assetType === 'ETF' ? '<span class="ml-1.5 px-2 py-0.5 bg-indigo-50 text-indigo-700 rounded text-xs font-bold border border-indigo-200">ETF</span>' : '';
+                    const flowColor = s.flow_5d >= 0 ? 'text-emerald-700' : 'text-rose-600';
+                    const baziClean = s.bazi.label.replace(/^\[.*?\]\s*/, '');
                     return `
-                        <li class="py-1.5 border-b border-gray-100 last:border-none flex justify-between items-center gap-2 text-xs">
-                            <div class="truncate">
-                                <span class="font-bold text-gray-400 mr-1">${idx+1}.</span>
-                                <span class="font-mono font-bold text-blue-900">${s.ticker}</span>${etfTag}${resBadge}
-                                <span class="text-gray-500 ml-1">${s.name || ''}</span>
+                        <li class="py-3 border-b border-gray-100 last:border-none hover:bg-slate-50/80 px-2 -mx-2 rounded-lg transition-colors">
+                            <div class="flex justify-between items-baseline gap-2">
+                                <div class="flex flex-wrap items-center gap-1 min-w-0">
+                                    <span class="font-bold text-slate-400 text-sm mr-1">${idx + 1}.</span>
+                                    <button onclick="jumpToStock('${marketCode}', '${s.ticker}', ${strategyKey ? `'${strategyKey}'` : 'null'})" class="font-mono text-base font-bold text-blue-800 hover:text-blue-600 hover:underline text-left" title="點擊展開詳細分析">${s.ticker}</button>
+                                    ${etfTag}${resBadge}
+                                    <span class="text-sm text-slate-700 font-medium ml-1 break-words">${s.name || ''}</span>
+                                </div>
+                                <span class="text-base font-bold font-mono ${accentClass} shrink-0">${s.score.toFixed(1)} 分</span>
                             </div>
-                            <div class="text-right shrink-0 font-mono text-[11px] text-gray-600">
-                                <span class="font-bold text-gray-800">$${formatNum(s.price, 2)}</span> | ${s.bazi.label.split(' ')[1] || ''} | RSI:${formatNum(s.rsi, 0)} | 5D:${formatNum(s.flow_5d, 1)}M | <span class="font-bold ${accentClass}">${s.score.toFixed(1)}分</span>
+                            <div class="mt-1.5 pl-5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-600 font-mono">
+                                <span>現價 <strong class="text-slate-900">$${formatNum(s.price, 2)}</strong></span>
+                                <span class="font-sans text-slate-700">${baziClean}</span>
+                                <span>RSI <strong class="text-slate-800">${formatNum(s.rsi, 0)}</strong></span>
+                                <span>5日資金 <strong class="${flowColor}">${s.flow_5d >= 0 ? '+' : ''}${formatNum(s.flow_5d, 1)}M</strong></span>
                             </div>
                         </li>
                     `;
                 }).join('');
-                return `<div class="bg-white p-3 rounded-lg border border-gray-200 shadow-sm"><div class="font-bold text-xs ${accentClass} mb-2 border-b pb-1">${title}</div><ul>${rows}</ul></div>`;
+                return `
+                    <div class="bg-white p-5 rounded-xl border border-gray-200 ${borderAccent} shadow-sm">
+                        <div class="font-bold text-base ${accentClass} mb-3 pb-2 border-b border-gray-100">${title}</div>
+                        <ul class="divide-y divide-gray-100">${rows}</ul>
+                    </div>`;
             };
 
             const renderMarketCard = (label, sum) => {
                 if (sum.total === 0) {
-                    return `<div class="bg-white p-4 rounded-xl border border-gray-200"><h3 class="font-bold text-base text-gray-800">${label}</h3><p class="text-xs text-red-500 mt-2">該日期暫無數據 (${sum.dateValue})</p></div>`;
+                    return `
+                        <div class="bg-white p-6 rounded-xl border border-gray-200 shadow-sm">
+                            <h3 class="font-bold text-lg text-slate-900">${label}</h3>
+                            <p class="text-sm text-rose-600 mt-2">該日期暫無數據 (${sum.dateValue})</p>
+                        </div>`;
                 }
-                const flow5Color = Number(sum.totalFlow5D) >= 0 ? 'text-green-600' : 'text-red-600';
-                const flow10Color = Number(sum.totalFlow10D) >= 0 ? 'text-green-600' : 'text-red-600';
+                const flow5Color = Number(sum.totalFlow5D) >= 0 ? 'text-emerald-600' : 'text-rose-600';
+                const flow10Color = Number(sum.totalFlow10D) >= 0 ? 'text-emerald-600' : 'text-rose-600';
                 return `
-                    <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm space-y-3">
-                        <div class="flex flex-wrap justify-between items-center gap-2 border-b border-gray-100 pb-2">
-                            <h3 class="font-bold text-base text-blue-900">${label} <span class="text-xs font-normal text-gray-500 ml-1">最新收盤日: <strong class="text-indigo-700">${sum.dateValue}</strong> (共 ${sum.total} 檔)</span></h3>
+                    <div class="bg-white p-6 rounded-xl border border-gray-200 shadow-sm space-y-5">
+                        <div class="flex flex-wrap justify-between items-center gap-2 border-b border-gray-200 pb-3">
+                            <h3 class="font-bold text-lg text-slate-900">${label}</h3>
+                            <span class="text-sm text-slate-600">最新收盤日：<strong class="text-blue-800 font-mono">${sum.dateValue}</strong>（共 ${sum.total} 檔）</span>
                         </div>
-                        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-center">
-                            <div class="bg-slate-50 p-2 rounded border border-slate-200">
-                                <div class="text-[11px] text-gray-500">站上 SMA50</div>
-                                <div class="text-sm font-bold text-blue-800 font-mono">${sum.pctSma50}%</div>
+                        <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+                            <div class="bg-slate-50 p-3.5 rounded-lg border border-slate-200">
+                                <div class="text-xs font-semibold text-slate-500 mb-1">站上 50 日均線</div>
+                                <div class="text-xl font-bold text-slate-900 font-mono">${sum.pctSma50}%</div>
                             </div>
-                            <div class="bg-slate-50 p-2 rounded border border-slate-200">
-                                <div class="text-[11px] text-gray-500">站上 SMA200</div>
-                                <div class="text-sm font-bold text-indigo-800 font-mono">${sum.pctSma200}%</div>
+                            <div class="bg-slate-50 p-3.5 rounded-lg border border-slate-200">
+                                <div class="text-xs font-semibold text-slate-500 mb-1">站上 200 日均線</div>
+                                <div class="text-xl font-bold text-slate-900 font-mono">${sum.pctSma200}%</div>
                             </div>
-                            <div class="bg-slate-50 p-2 rounded border border-slate-200">
-                                <div class="text-[11px] text-gray-500">全市場 5D / 10D 資金</div>
-                                <div class="text-xs font-bold font-mono"><span class="${flow5Color}">${sum.totalFlow5D}M</span> / <span class="${flow10Color}">${sum.totalFlow10D}M</span></div>
+                            <div class="bg-slate-50 p-3.5 rounded-lg border border-slate-200">
+                                <div class="text-xs font-semibold text-slate-500 mb-1">全市場 5D / 10D 資金</div>
+                                <div class="text-base font-bold font-mono leading-snug">
+                                    <span class="${flow5Color}">${Number(sum.totalFlow5D) >= 0 ? '+' : ''}${sum.totalFlow5D}M</span>
+                                    <span class="text-slate-400 mx-1">/</span>
+                                    <span class="${flow10Color}">${Number(sum.totalFlow10D) >= 0 ? '+' : ''}${sum.totalFlow10D}M</span>
+                                </div>
                             </div>
-                            <div class="bg-slate-50 p-2 rounded border border-slate-200">
-                                <div class="text-[11px] text-gray-500">超賣(&lt;35) / 過熱(&gt;70)</div>
-                                <div class="text-xs font-bold font-mono text-gray-700">${sum.pctOversold}% / ${sum.pctOverbought}%</div>
+                            <div class="bg-slate-50 p-3.5 rounded-lg border border-slate-200">
+                                <div class="text-xs font-semibold text-slate-500 mb-1">超賣(&lt;35) / 過熱(&gt;70)</div>
+                                <div class="text-xl font-bold font-mono text-slate-800">${sum.pctOversold}% <span class="text-slate-400 text-base">/</span> ${sum.pctOverbought}%</div>
                             </div>
-                            <div class="bg-slate-50 p-2 rounded border border-slate-200">
-                                <div class="text-[11px] text-gray-500">胎/養/長生 家數</div>
-                                <div class="text-sm font-bold text-purple-700 font-mono">${sum.baziEarlyCount} 檔</div>
+                            <div class="bg-slate-50 p-3.5 rounded-lg border border-slate-200">
+                                <div class="text-xs font-semibold text-slate-500 mb-1">胎 / 養 / 長生 家數</div>
+                                <div class="text-xl font-bold text-purple-700 font-mono">${sum.baziEarlyCount} 檔</div>
                             </div>
                         </div>
-                        <div class="grid grid-cols-1 lg:grid-cols-3 gap-3">
-                            ${renderPickList('🔮 八字長生尋寶 Top 5', sum.topBazi, sum.resonanceMap, 'text-purple-700')}
-                            ${renderPickList('🛡️ 長線極端超賣 Top 5', sum.topLong, sum.resonanceMap, 'text-indigo-700')}
-                            ${renderPickList('🔥 短線動能抄底 Top 5', sum.topShort, sum.resonanceMap, 'text-orange-600')}
+                        <div class="grid grid-cols-1 xl:grid-cols-3 gap-4">
+                            ${renderPickList('八字長生尋寶 Top 5', sum.topBazi, sum.resonanceMap, 'text-purple-700', 'border-t-4 border-t-purple-600', sum.marketCode, 'ultimate_resonance')}
+                            ${renderPickList('長線極端超賣 Top 5', sum.topLong, sum.resonanceMap, 'text-indigo-700', 'border-t-4 border-t-indigo-600', sum.marketCode, 'long_term')}
+                            ${renderPickList('短線動能抄底 Top 5', sum.topShort, sum.resonanceMap, 'text-orange-600', 'border-t-4 border-t-orange-500', sum.marketCode, 'short_term')}
                         </div>
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
-                            ${renderPickList('📦 跨策略精選 Top ETF', sum.topEtfs, sum.resonanceMap, 'text-blue-700')}
-                            ${renderPickList('🏢 跨策略精選 Top 個股', sum.topEquities, sum.resonanceMap, 'text-emerald-700')}
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                            ${renderPickList('跨策略精選 Top ETF', sum.topEtfs, sum.resonanceMap, 'text-blue-700', 'border-t-4 border-t-blue-600', sum.marketCode)}
+                            ${renderPickList('跨策略精選 Top 個股', sum.topEquities, sum.resonanceMap, 'text-emerald-700', 'border-t-4 border-t-emerald-600', sum.marketCode)}
                         </div>
                     </div>
                 `;
@@ -725,7 +786,6 @@
                 ${renderMarketCard('🇺🇸 美股市場 (S&P 500)', usSum)}
             `;
 
-            // 同步組裝純文字版供一鍵複製或 AI 快速讀取
             const fmtPlain = (title, list, resMap) => {
                 if (!list || !list.length) return `  - ${title}: 無\n`;
                 return `  - ${title}:\n` + list.map((s, i) => `    ${i+1}. ${s.ticker} (${s.name}) [${s.assetType}]${(resMap[s.ticker]||1)>1 ? ' [多重共振x'+resMap[s.ticker]+']' : ''} | 價:${formatNum(s.price,2)} | ${s.bazi.label} | RSI:${formatNum(s.rsi,1)} | MFI:${formatNum(s.mfi,1)} | 5D資金:${formatNum(s.flow_5d,1)}M | Val:${s.valRating}/5 | 分數:${s.score.toFixed(1)}`).join('\n') + '\n';
