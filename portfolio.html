@@ -61,6 +61,10 @@
                 <div id="login-error" class="hidden text-xs text-rose-300 bg-rose-500/15 border border-rose-400/30 rounded-xl px-3 py-2"></div>
                 <button type="submit" id="btn-login" class="w-full bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-white font-bold py-3 rounded-xl shadow-lg transition-all text-sm">登入查看持倉</button>
             </form>
+            <div class="text-center">
+                <button type="button" onclick="sendMagicLink()" id="btn-magic" class="text-xs text-cyan-300 hover:text-cyan-200 underline">首次受邀或忘記密碼？寄送免密碼登入連結到電郵</button>
+                <div id="magic-msg" class="hidden mt-2 text-xs text-emerald-300 bg-emerald-500/15 border border-emerald-400/30 rounded-xl px-3 py-2"></div>
+            </div>
 
             <div class="pt-4 border-t border-white/10 flex justify-center gap-3 text-xs">
                 <a href="index.html" class="text-slate-300 hover:text-white underline">← 返回宏觀廣度</a>
@@ -82,6 +86,7 @@
             </div>
             <div class="flex items-center gap-3">
                 <div class="text-xs font-mono text-indigo-200/80" id="sync-status">同步中...</div>
+                <button onclick="openPasswordModal()" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-white/10 hover:bg-indigo-500/30 text-indigo-200 hover:text-white border border-white/15 transition-all">🔑 設定/改密碼</button>
                 <button onclick="handleLogout()" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-white/10 hover:bg-rose-500/30 text-slate-200 hover:text-white border border-white/15 transition-all">登出</button>
             </div>
         </nav>
@@ -251,18 +256,109 @@
         </div>
     </div>
 
+    <!-- 設定 / 修改密碼 Modal（支援受邀用戶首次設定密碼） -->
+    <div id="password-modal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass-strong rounded-2xl shadow-2xl w-full max-w-md overflow-hidden border border-white/20">
+            <div class="bg-gradient-to-r from-cyan-600/80 to-indigo-600/80 px-6 py-4 flex justify-between items-center">
+                <h3 class="text-lg font-bold text-white">🔑 設定 / 修改登入密碼</h3>
+                <button onclick="closePasswordModal()" class="text-white/70 hover:text-white font-bold text-xl leading-none">&times;</button>
+            </div>
+            <div class="p-6 space-y-4 text-sm">
+                <p class="text-xs text-slate-300">設定密碼後，下次即可直接使用「電郵 + 密碼」登入此頁面（至少 6 個字元）。</p>
+                <div>
+                    <label class="block text-xs font-bold text-indigo-200 mb-1">新密碼</label>
+                    <input type="password" id="new-password" minlength="6" placeholder="輸入至少 6 位數密碼" class="w-full bg-slate-900/80 border border-white/20 rounded-xl p-2.5 text-white outline-none focus:border-cyan-400">
+                </div>
+                <div id="pw-msg" class="hidden text-xs rounded-xl px-3 py-2"></div>
+            </div>
+            <div class="px-6 py-4 bg-white/5 border-t border-white/10 flex justify-end gap-3">
+                <button onclick="closePasswordModal()" class="px-4 py-2 rounded-xl text-sm font-bold text-slate-300 hover:text-white bg-white/5 border border-white/10">稍後再說</button>
+                <button id="btn-save-pw" onclick="saveNewPassword()" class="px-5 py-2 rounded-xl text-sm font-bold text-white bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 shadow-lg">確認設定密碼</button>
+            </div>
+        </div>
+    </div>
+
     <script>
         let allTrades = [];
         let latestPrices = {};
         let activeMode = 'real';
 
         async function checkAuthAndInit() {
+            const isInviteOrRecovery = window.location.hash.includes('type=invite') || window.location.hash.includes('type=recovery');
             const { data: { session } } = await supabaseClient.auth.getSession();
             updateAuthUI(session);
+            if (session && isInviteOrRecovery) {
+                openPasswordModal();
+            }
 
-            supabaseClient.auth.onAuthStateChange((_event, newSession) => {
+            supabaseClient.auth.onAuthStateChange((event, newSession) => {
                 updateAuthUI(newSession);
+                if (newSession && (event === 'PASSWORD_RECOVERY' || isInviteOrRecovery)) {
+                    openPasswordModal();
+                }
             });
+        }
+
+        async function sendMagicLink() {
+            const email = document.getElementById('login-email').value.trim();
+            const errBox = document.getElementById('login-error');
+            const msgBox = document.getElementById('magic-msg');
+            errBox.classList.add('hidden');
+            msgBox.classList.add('hidden');
+            if (!email) {
+                errBox.innerText = '請先在上方輸入您的電郵帳號，再點擊寄送登入連結。';
+                errBox.classList.remove('hidden');
+                return;
+            }
+            const btn = document.getElementById('btn-magic');
+            btn.innerText = '寄送中...';
+            const { error } = await supabaseClient.auth.signInWithOtp({
+                email,
+                options: { emailRedirectTo: window.location.href.split('#')[0] }
+            });
+            btn.innerText = '首次受邀或忘記密碼？寄送免密碼登入連結到電郵';
+            if (error) {
+                errBox.innerText = '寄送失敗：' + error.message;
+                errBox.classList.remove('hidden');
+            } else {
+                msgBox.innerText = '✅ 已寄出免密碼登入連結！請到您的電郵信箱點擊連結即可直接登入。';
+                msgBox.classList.remove('hidden');
+            }
+        }
+
+        function openPasswordModal() {
+            document.getElementById('new-password').value = '';
+            document.getElementById('pw-msg').classList.add('hidden');
+            document.getElementById('password-modal').classList.remove('hidden');
+        }
+
+        function closePasswordModal() {
+            document.getElementById('password-modal').classList.add('hidden');
+        }
+
+        async function saveNewPassword() {
+            const pw = document.getElementById('new-password').value;
+            const msg = document.getElementById('pw-msg');
+            if (!pw || pw.length < 6) {
+                msg.className = 'text-xs rounded-xl px-3 py-2 text-rose-300 bg-rose-500/15 border border-rose-400/30';
+                msg.innerText = '密碼長度至少需要 6 個字元。';
+                msg.classList.remove('hidden');
+                return;
+            }
+            const btn = document.getElementById('btn-save-pw');
+            btn.innerText = '儲存中...';
+            const { error } = await supabaseClient.auth.updateUser({ password: pw });
+            btn.innerText = '確認設定密碼';
+            if (error) {
+                msg.className = 'text-xs rounded-xl px-3 py-2 text-rose-300 bg-rose-500/15 border border-rose-400/30';
+                msg.innerText = '設定失敗：' + error.message;
+                msg.classList.remove('hidden');
+            } else {
+                msg.className = 'text-xs rounded-xl px-3 py-2 text-emerald-300 bg-emerald-500/15 border border-emerald-400/30';
+                msg.innerText = '✅ 密碼設定成功！下次即可用電郵＋密碼直接登入。';
+                msg.classList.remove('hidden');
+                setTimeout(closePasswordModal, 1200);
+            }
         }
 
         function updateAuthUI(session) {
