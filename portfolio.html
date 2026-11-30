@@ -40,7 +40,38 @@
             : 'N/A';
     </script>
 
-    <div class="max-w-[1400px] mx-auto space-y-6">
+    <!-- 登入驗證畫面（未登入時顯示） -->
+    <div id="login-screen" class="min-h-[85vh] flex items-center justify-center px-4">
+        <div class="glass-card rounded-3xl p-8 w-full max-w-md shadow-2xl space-y-6 border border-white/20">
+            <div class="text-center space-y-2">
+                <div class="text-4xl">🔐</div>
+                <h1 class="text-2xl font-bold bg-gradient-to-r from-cyan-200 via-indigo-200 to-pink-200 bg-clip-text text-transparent">私人持倉空間登入</h1>
+                <p class="text-xs text-slate-300">此頁面受 Supabase Auth 與 RLS 權限保護，僅限本人存取持倉與交易紀錄</p>
+            </div>
+
+            <form onsubmit="handleLogin(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-indigo-200 mb-1.5">電郵帳號 (Email)</label>
+                    <input type="email" id="login-email" required placeholder="your@email.com" class="w-full bg-slate-900/70 border border-white/20 rounded-xl px-4 py-3 text-sm text-white outline-none focus:border-cyan-400">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-indigo-200 mb-1.5">密碼 (Password)</label>
+                    <input type="password" id="login-password" required placeholder="••••••••" class="w-full bg-slate-900/70 border border-white/20 rounded-xl px-4 py-3 text-sm text-white outline-none focus:border-cyan-400">
+                </div>
+                <div id="login-error" class="hidden text-xs text-rose-300 bg-rose-500/15 border border-rose-400/30 rounded-xl px-3 py-2"></div>
+                <button type="submit" id="btn-login" class="w-full bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-white font-bold py-3 rounded-xl shadow-lg transition-all text-sm">登入查看持倉</button>
+            </form>
+
+            <div class="pt-4 border-t border-white/10 flex justify-center gap-3 text-xs">
+                <a href="index.html" class="text-slate-300 hover:text-white underline">← 返回宏觀廣度</a>
+                <span class="text-slate-600">|</span>
+                <a href="screener.html" class="text-slate-300 hover:text-white underline">前往選股分析</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- 主內容區（登入成功後顯示） -->
+    <div id="app-shell" class="hidden max-w-[1400px] mx-auto space-y-6">
         <!-- 頂端導覽列：方便一鍵返回網站內其他分頁 -->
         <nav class="glass-card rounded-2xl p-3 flex flex-wrap items-center justify-between gap-3 shadow-lg">
             <div class="flex flex-wrap items-center gap-2.5">
@@ -49,7 +80,10 @@
                 <a href="advanced_dashboard.html" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-200 hover:text-white bg-white/5 hover:bg-white/15 border border-white/10 transition-all">🔥 進階大盤熱力圖</a>
                 <a href="#" class="px-4 py-2 rounded-xl text-sm font-bold text-white bg-gradient-to-r from-indigo-500/80 to-fuchsia-500/80 border border-white/25 shadow-md cursor-default">✨ 實戰與虛擬持倉</a>
             </div>
-            <div class="text-xs font-mono text-indigo-200/80 px-2" id="sync-status">同步中...</div>
+            <div class="flex items-center gap-3">
+                <div class="text-xs font-mono text-indigo-200/80" id="sync-status">同步中...</div>
+                <button onclick="handleLogout()" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-white/10 hover:bg-rose-500/30 text-slate-200 hover:text-white border border-white/15 transition-all">登出</button>
+            </div>
         </nav>
 
         <!-- 懸浮模式切換與快速記帳列 -->
@@ -59,7 +93,7 @@
                 <div class="flex bg-white/5 p-1 rounded-xl border border-white/10 text-xs sm:text-sm font-bold">
                     <button id="tab-real" onclick="switchMode('real')" class="px-4 py-1.5 rounded-lg bg-gradient-to-r from-cyan-500 to-blue-600 text-white shadow transition-all">💼 真實持倉</button>
                     <button id="tab-virtual" onclick="switchMode('virtual')" class="px-4 py-1.5 rounded-lg text-slate-300 hover:text-white transition-all">🧪 虛擬測試倉 (AI 驗證)</button>
-                    <button id="tab-history" onclick="switchMode('history')" class="px-4 py-1.5 rounded-lg text-slate-300 hover:text-white transition-all">📜 交易流水帳</button>
+                    <button id="tab-history" onclick="switchMode('history')" class="px-4 py-1.5 rounded-lg text-slate-300 hover:text-white transition-all">📜 交易與股息流水帳</button>
                 </div>
             </div>
 
@@ -68,7 +102,7 @@
                     <span class="text-indigo-200">USD/HKD:</span>
                     <input type="number" id="fx-rate" value="7.78" step="0.01" oninput="renderView()" class="w-14 bg-transparent font-mono font-bold text-cyan-300 outline-none text-right">
                 </div>
-                <button onclick="openTradeModal()" class="bg-gradient-to-r from-fuchsia-500 to-indigo-500 hover:from-fuchsia-400 hover:to-indigo-400 text-white text-sm font-bold px-4 py-2 rounded-xl shadow-lg shadow-fuchsia-500/20 transition-all">+ 新增買賣紀錄</button>
+                <button onclick="openTradeModal()" class="bg-gradient-to-r from-fuchsia-500 to-indigo-500 hover:from-fuchsia-400 hover:to-indigo-400 text-white text-sm font-bold px-4 py-2 rounded-xl shadow-lg shadow-fuchsia-500/20 transition-all">+ 新增買賣 / 股息</button>
             </div>
         </div>
 
@@ -77,42 +111,45 @@
             <!-- 港股 HKD -->
             <div class="glass-card rounded-2xl p-5 space-y-3 relative overflow-hidden">
                 <div class="flex justify-between items-center">
-                    <span class="text-sm font-bold text-cyan-200">🇭🇰 港股倉位 (HKD)</span>
+                    <span class="text-sm font-bold text-cyan-200">🇭🇰 港股含息總盈虧 (HKD)</span>
                     <span id="hk-count" class="text-xs font-mono px-2.5 py-0.5 rounded-full bg-cyan-500/15 text-cyan-200 border border-cyan-400/25">0 檔</span>
                 </div>
                 <div id="hk-pnl" class="text-3xl font-bold font-mono tabular-nums text-white">--</div>
-                <div class="grid grid-cols-3 gap-2 pt-2 border-t border-white/10 text-xs">
-                    <div><span class="text-slate-400 block">總成本</span><span id="hk-cost" class="font-mono font-semibold text-slate-200">--</span></div>
+                <div class="grid grid-cols-4 gap-2 pt-2 border-t border-white/10 text-xs">
+                    <div><span class="text-slate-400 block">持倉成本</span><span id="hk-cost" class="font-mono font-semibold text-slate-200">--</span></div>
                     <div><span class="text-slate-400 block">目前市值</span><span id="hk-val" class="font-mono font-semibold text-slate-200">--</span></div>
-                    <div><span class="text-slate-400 block">已實現損益</span><span id="hk-realized" class="font-mono font-semibold text-slate-200">--</span></div>
+                    <div><span class="text-slate-400 block">已實現</span><span id="hk-realized" class="font-mono font-semibold text-slate-200">--</span></div>
+                    <div><span class="text-slate-400 block">累計股息</span><span id="hk-div" class="font-mono font-semibold text-amber-300">--</span></div>
                 </div>
             </div>
 
             <!-- 美股 USD -->
             <div class="glass-card rounded-2xl p-5 space-y-3 relative overflow-hidden">
                 <div class="flex justify-between items-center">
-                    <span class="text-sm font-bold text-indigo-200">🇺🇸 美股倉位 (USD)</span>
+                    <span class="text-sm font-bold text-indigo-200">🇺🇸 美股含息總盈虧 (USD)</span>
                     <span id="us-count" class="text-xs font-mono px-2.5 py-0.5 rounded-full bg-indigo-500/15 text-indigo-200 border border-indigo-400/25">0 檔</span>
                 </div>
                 <div id="us-pnl" class="text-3xl font-bold font-mono tabular-nums text-white">--</div>
-                <div class="grid grid-cols-3 gap-2 pt-2 border-t border-white/10 text-xs">
-                    <div><span class="text-slate-400 block">總成本</span><span id="us-cost" class="font-mono font-semibold text-slate-200">--</span></div>
+                <div class="grid grid-cols-4 gap-2 pt-2 border-t border-white/10 text-xs">
+                    <div><span class="text-slate-400 block">持倉成本</span><span id="us-cost" class="font-mono font-semibold text-slate-200">--</span></div>
                     <div><span class="text-slate-400 block">目前市值</span><span id="us-val" class="font-mono font-semibold text-slate-200">--</span></div>
-                    <div><span class="text-slate-400 block">已實現損益</span><span id="us-realized" class="font-mono font-semibold text-slate-200">--</span></div>
+                    <div><span class="text-slate-400 block">已實現</span><span id="us-realized" class="font-mono font-semibold text-slate-200">--</span></div>
+                    <div><span class="text-slate-400 block">累計股息</span><span id="us-div" class="font-mono font-semibold text-amber-300">--</span></div>
                 </div>
             </div>
 
             <!-- 合併折算港幣總計 -->
             <div class="glass-card rounded-2xl p-5 space-y-3 relative overflow-hidden border-fuchsia-400/30">
                 <div class="flex justify-between items-center">
-                    <span class="text-sm font-bold text-pink-200">🌐 合併折算總計 (HKD)</span>
+                    <span class="text-sm font-bold text-pink-200">🌐 合併含息總盈虧 (HKD)</span>
                     <span id="win-rate-badge" class="text-xs font-mono px-2.5 py-0.5 rounded-full bg-fuchsia-500/20 text-pink-200 border border-fuchsia-400/30">勝率 --</span>
                 </div>
                 <div id="total-pnl" class="text-3xl font-bold font-mono tabular-nums text-white">--</div>
-                <div class="grid grid-cols-3 gap-2 pt-2 border-t border-white/10 text-xs">
-                    <div><span class="text-slate-400 block">總投入 (HKD)</span><span id="total-cost" class="font-mono font-semibold text-slate-200">--</span></div>
-                    <div><span class="text-slate-400 block">總市值 (HKD)</span><span id="total-val" class="font-mono font-semibold text-slate-200">--</span></div>
-                    <div><span class="text-slate-400 block">總已實現 (HKD)</span><span id="total-realized" class="font-mono font-semibold text-slate-200">--</span></div>
+                <div class="grid grid-cols-4 gap-2 pt-2 border-t border-white/10 text-xs">
+                    <div><span class="text-slate-400 block">總成本</span><span id="total-cost" class="font-mono font-semibold text-slate-200">--</span></div>
+                    <div><span class="text-slate-400 block">總市值</span><span id="total-val" class="font-mono font-semibold text-slate-200">--</span></div>
+                    <div><span class="text-slate-400 block">總已實現</span><span id="total-realized" class="font-mono font-semibold text-slate-200">--</span></div>
+                    <div><span class="text-slate-400 block">總股息</span><span id="total-div" class="font-mono font-semibold text-amber-300">--</span></div>
                 </div>
             </div>
         </section>
@@ -122,7 +159,7 @@
             <div class="px-6 py-4 border-b border-white/10 flex flex-wrap justify-between items-center gap-2">
                 <div>
                     <h2 id="table-title" class="text-base font-bold text-white">💼 真實持倉明細</h2>
-                    <p id="table-subtitle" class="text-xs text-slate-300 mt-0.5">支援定期定額分批買入，系統自動計算加權平均成本價與最新收市損益</p>
+                    <p id="table-subtitle" class="text-xs text-slate-300 mt-0.5">支援分批買賣與股息記錄，清倉後的最終賺蝕會保留於「已實現損益」與「含息總盈虧」</p>
                 </div>
             </div>
 
@@ -130,18 +167,18 @@
                 <table class="min-w-full text-left border-collapse">
                     <thead id="main-thead" class="bg-white/5 text-xs font-bold text-indigo-200 uppercase tracking-wider border-b border-white/10"></thead>
                     <tbody id="main-tbody" class="divide-y divide-white/10 text-sm">
-                        <tr><td colspan="9" class="p-8 text-center text-slate-300">正在同步持倉數據...</td></tr>
+                        <tr><td colspan="10" class="p-8 text-center text-slate-300">正在同步持倉數據...</td></tr>
                     </tbody>
                 </table>
             </div>
         </section>
     </div>
 
-    <!-- 新增買賣紀錄 Modal -->
+    <!-- 新增買賣 / 股息紀錄 Modal -->
     <div id="trade-modal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="glass-strong rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden border border-white/20">
             <div class="bg-gradient-to-r from-indigo-600/80 to-fuchsia-600/80 px-6 py-4 flex justify-between items-center">
-                <h3 class="text-lg font-bold text-white">✨ 新增買賣紀錄</h3>
+                <h3 class="text-lg font-bold text-white">✨ 新增買賣 / 股息紀錄</h3>
                 <button onclick="closeTradeModal()" class="text-white/70 hover:text-white font-bold text-xl leading-none">&times;</button>
             </div>
             <div class="p-6 space-y-4 text-sm">
@@ -154,10 +191,11 @@
                         </select>
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-indigo-200 mb-1">買入 / 賣出</label>
-                        <select id="t-action" class="w-full bg-slate-900/80 border border-white/20 rounded-xl p-2.5 text-white outline-none focus:border-cyan-400">
+                        <label class="block text-xs font-bold text-indigo-200 mb-1">紀錄類型</label>
+                        <select id="t-action" onchange="onActionChange()" class="w-full bg-slate-900/80 border border-white/20 rounded-xl p-2.5 text-white outline-none focus:border-cyan-400">
                             <option value="BUY">🟢 買入 (BUY)</option>
                             <option value="SELL">🔴 賣出 (SELL)</option>
+                            <option value="DIVIDEND">💰 實收股息 (DIVIDEND)</option>
                         </select>
                     </div>
                 </div>
@@ -168,27 +206,27 @@
                         <input type="text" id="t-ticker" placeholder="如 0941.HK 或 SPY" class="w-full bg-slate-900/80 border border-white/20 rounded-xl p-2.5 text-white font-mono uppercase outline-none focus:border-cyan-400">
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-indigo-200 mb-1">交易日期</label>
+                        <label class="block text-xs font-bold text-indigo-200 mb-1">日期</label>
                         <input type="date" id="t-date" class="w-full bg-slate-900/80 border border-white/20 rounded-xl p-2.5 text-white font-mono outline-none focus:border-cyan-400">
                     </div>
                 </div>
 
                 <div class="grid grid-cols-3 gap-3">
-                    <div>
+                    <div id="shares-wrap">
                         <label class="block text-xs font-bold text-indigo-200 mb-1">股數</label>
                         <input type="number" step="0.0001" id="t-shares" placeholder="100" class="w-full bg-slate-900/80 border border-white/20 rounded-xl p-2.5 text-white font-mono outline-none focus:border-cyan-400">
                     </div>
-                    <div>
-                        <label class="block text-xs font-bold text-indigo-200 mb-1">成交單價</label>
+                    <div id="price-wrap">
+                        <label id="t-price-label" class="block text-xs font-bold text-indigo-200 mb-1">成交單價</label>
                         <input type="number" step="0.0001" id="t-price" placeholder="77.50" class="w-full bg-slate-900/80 border border-white/20 rounded-xl p-2.5 text-white font-mono outline-none focus:border-cyan-400">
                     </div>
-                    <div>
+                    <div id="fee-wrap">
                         <label class="block text-xs font-bold text-indigo-200 mb-1">手續費</label>
                         <input type="number" step="0.01" id="t-fee" value="0" class="w-full bg-slate-900/80 border border-white/20 rounded-xl p-2.5 text-white font-mono outline-none focus:border-cyan-400">
                     </div>
                 </div>
 
-                <div>
+                <div id="source-wrap">
                     <label class="block text-xs font-bold text-indigo-200 mb-1">策略 / 推薦來源</label>
                     <select id="t-source" class="w-full bg-slate-900/80 border border-white/20 rounded-xl p-2.5 text-white outline-none focus:border-cyan-400">
                         <option value="定期定額">📅 定期定額</option>
@@ -196,13 +234,14 @@
                         <option value="八字長生">🔮 八字長生尋寶</option>
                         <option value="長線超賣">🛡️ 長線極端超賣</option>
                         <option value="短線抄底">🔥 短線動能抄底</option>
+                        <option value="股息入帳">💰 股息入帳</option>
                         <option value="手動判斷">✍️ 手動判斷</option>
                     </select>
                 </div>
 
                 <div>
                     <label class="block text-xs font-bold text-indigo-200 mb-1">備註 / 止損與目標價</label>
-                    <input type="text" id="t-notes" placeholder="例如：Gemini 建議 75 防守，目標 85" class="w-full bg-slate-900/80 border border-white/20 rounded-xl p-2.5 text-white outline-none focus:border-cyan-400">
+                    <input type="text" id="t-notes" placeholder="例如：2026 Q3 派息入帳 或 Gemini 建議防守位" class="w-full bg-slate-900/80 border border-white/20 rounded-xl p-2.5 text-white outline-none focus:border-cyan-400">
                 </div>
             </div>
             <div class="px-6 py-4 bg-white/5 border-t border-white/10 flex justify-end gap-3">
@@ -214,8 +253,52 @@
 
     <script>
         let allTrades = [];
-        let latestPrices = {}; // ticker -> { current_price, company_name, trading_date, change_pct, rsi, asset_type }
-        let activeMode = 'real'; // 'real' | 'virtual' | 'history'
+        let latestPrices = {};
+        let activeMode = 'real';
+
+        async function checkAuthAndInit() {
+            const { data: { session } } = await supabaseClient.auth.getSession();
+            updateAuthUI(session);
+
+            supabaseClient.auth.onAuthStateChange((_event, newSession) => {
+                updateAuthUI(newSession);
+            });
+        }
+
+        function updateAuthUI(session) {
+            const loginEl = document.getElementById('login-screen');
+            const appEl = document.getElementById('app-shell');
+            if (session) {
+                loginEl.classList.add('hidden');
+                appEl.classList.remove('hidden');
+                loadAllData();
+            } else {
+                appEl.classList.add('hidden');
+                loginEl.classList.remove('hidden');
+            }
+        }
+
+        async function handleLogin(e) {
+            e.preventDefault();
+            const email = document.getElementById('login-email').value.trim();
+            const password = document.getElementById('login-password').value;
+            const errBox = document.getElementById('login-error');
+            const btn = document.getElementById('btn-login');
+
+            errBox.classList.add('hidden');
+            btn.innerText = '驗證中...';
+            const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
+            btn.innerText = '登入查看持倉';
+
+            if (error) {
+                errBox.innerText = '登入失敗：請檢查電郵或密碼是否正確。';
+                errBox.classList.remove('hidden');
+            }
+        }
+
+        async function handleLogout() {
+            await supabaseClient.auth.signOut();
+        }
 
         function switchMode(m) {
             activeMode = m;
@@ -225,6 +308,29 @@
             document.getElementById('tab-virtual').className = m === 'virtual' ? 'px-4 py-1.5 rounded-lg bg-gradient-to-r from-fuchsia-500 to-purple-600 text-white shadow transition-all' : clsInactive;
             document.getElementById('tab-history').className = m === 'history' ? clsActive : clsInactive;
             renderView();
+        }
+
+        function onActionChange() {
+            const act = document.getElementById('t-action').value;
+            const sharesWrap = document.getElementById('shares-wrap');
+            const feeWrap = document.getElementById('fee-wrap');
+            const priceLabel = document.getElementById('t-price-label');
+            const priceWrap = document.getElementById('price-wrap');
+
+            if (act === 'DIVIDEND') {
+                sharesWrap.classList.add('hidden');
+                feeWrap.classList.add('hidden');
+                priceWrap.classList.add('col-span-3');
+                priceLabel.innerText = '實收股息總額 (扣稅後)';
+                document.getElementById('t-shares').value = '1';
+                document.getElementById('t-fee').value = '0';
+                document.getElementById('t-source').value = '股息入帳';
+            } else {
+                sharesWrap.classList.remove('hidden');
+                feeWrap.classList.remove('hidden');
+                priceWrap.classList.remove('col-span-3');
+                priceLabel.innerText = '成交單價';
+            }
         }
 
         async function loadAllData() {
@@ -266,7 +372,7 @@
             } catch (err) {
                 console.error(err);
                 document.getElementById('sync-status').innerText = '讀取失敗（請確認已建立 portfolio_trades 表）';
-                document.getElementById('main-tbody').innerHTML = `<tr><td colspan="9" class="p-8 text-center text-rose-300">尚未建立 <code>portfolio_trades</code> 資料表或連線失敗。請先在 Supabase SQL Editor 執行建表語法。</td></tr>`;
+                document.getElementById('main-tbody').innerHTML = `<tr><td colspan="10" class="p-8 text-center text-rose-300">尚未建立 <code>portfolio_trades</code> 資料表或連線失敗。請先在 Supabase SQL Editor 執行建表語法。</td></tr>`;
             }
         }
 
@@ -282,10 +388,11 @@
                         currency: tk.toUpperCase().endsWith('.HK') ? 'HKD' : 'USD',
                         shares: 0,
                         totalCost: 0,
+                        totalBoughtCost: 0,
                         realizedPnl: 0,
+                        dividendTotal: 0,
                         lastSource: t.source || '',
-                        lastNotes: t.notes || '',
-                        firstDate: t.trade_date
+                        lastNotes: t.notes || ''
                     };
                 }
                 const pos = map[tk];
@@ -294,7 +401,9 @@
                 const fee = Number(t.fee) || 0;
 
                 if (t.action === 'BUY') {
-                    pos.totalCost += (sh * px) + fee;
+                    const amt = (sh * px) + fee;
+                    pos.totalCost += amt;
+                    pos.totalBoughtCost += amt;
                     pos.shares += sh;
                 } else if (t.action === 'SELL') {
                     const avgCost = pos.shares > 0 ? (pos.totalCost / pos.shares) : 0;
@@ -302,8 +411,11 @@
                     pos.realizedPnl += ((px - avgCost) * sellShares) - fee;
                     pos.totalCost -= (avgCost * sellShares);
                     pos.shares -= sellShares;
+                } else if (t.action === 'DIVIDEND') {
+                    pos.dividendTotal += (sh * px);
                 }
-                if (t.source) pos.lastSource = t.source;
+
+                if (t.source && t.action !== 'DIVIDEND') pos.lastSource = t.source;
                 if (t.notes) pos.lastNotes = t.notes;
             });
 
@@ -313,8 +425,9 @@
                 const curPrice = quote ? Number(quote.current_price) : null;
                 const marketVal = (curPrice !== null && pos.shares > 0.0001) ? (pos.shares * curPrice) : null;
                 const unrealizedPnl = (marketVal !== null) ? (marketVal - pos.totalCost) : null;
-                const unrealizedPct = (unrealizedPnl !== null && pos.totalCost > 0) ? (unrealizedPnl / pos.totalCost) * 100 : null;
-                return { ...pos, avgCost, curPrice, marketVal, unrealizedPnl, unrealizedPct, quote };
+                const totalNetPnl = (unrealizedPnl || 0) + pos.realizedPnl + pos.dividendTotal;
+                const totalRoiPct = pos.totalBoughtCost > 0 ? (totalNetPnl / pos.totalBoughtCost) * 100 : null;
+                return { ...pos, avgCost, curPrice, marketVal, unrealizedPnl, totalNetPnl, totalRoiPct, quote };
             });
         }
 
@@ -323,16 +436,18 @@
             const summaryType = activeMode === 'history' ? 'real' : activeMode;
             const positions = computePositions(summaryType);
 
-            // 更新頂部三張盈虧卡片
             const calcCurrStats = (curr) => {
                 const list = positions.filter(p => p.currency === curr);
                 const openList = list.filter(p => p.shares > 0.0001);
                 const cost = openList.reduce((a, b) => a + b.totalCost, 0);
+                const boughtCost = list.reduce((a, b) => a + b.totalBoughtCost, 0);
                 const val = openList.reduce((a, b) => a + (b.marketVal !== null ? b.marketVal : b.totalCost), 0);
                 const unreal = openList.reduce((a, b) => a + (b.unrealizedPnl || 0), 0);
                 const realz = list.reduce((a, b) => a + b.realizedPnl, 0);
-                const pct = cost > 0 ? (unreal / cost) * 100 : 0;
-                return { count: openList.length, cost, val, unreal, realz, pct };
+                const div = list.reduce((a, b) => a + b.dividendTotal, 0);
+                const totalNet = unreal + realz + div;
+                const pct = boughtCost > 0 ? (totalNet / boughtCost) * 100 : 0;
+                return { count: openList.length, cost, val, unreal, realz, div, totalNet, pct };
             };
 
             const hk = calcCurrStats('HKD');
@@ -345,47 +460,52 @@
             };
 
             document.getElementById('hk-count').innerText = `${hk.count} 檔`;
-            document.getElementById('hk-pnl').innerHTML = fmtPnlHtml(hk.unreal, hk.pct, 'HK$');
+            document.getElementById('hk-pnl').innerHTML = fmtPnlHtml(hk.totalNet, hk.pct, 'HK$');
             document.getElementById('hk-cost').innerText = `HK$${formatNum(hk.cost, 0)}`;
             document.getElementById('hk-val').innerText = `HK$${formatNum(hk.val, 0)}`;
             document.getElementById('hk-realized').innerText = `${hk.realz >= 0 ? '+' : ''}HK$${formatNum(hk.realz, 0)}`;
+            document.getElementById('hk-div').innerText = `+HK$${formatNum(hk.div, 0)}`;
 
             document.getElementById('us-count').innerText = `${us.count} 檔`;
-            document.getElementById('us-pnl').innerHTML = fmtPnlHtml(us.unreal, us.pct, '$');
+            document.getElementById('us-pnl').innerHTML = fmtPnlHtml(us.totalNet, us.pct, '$');
             document.getElementById('us-cost').innerText = `$${formatNum(us.cost, 2)}`;
             document.getElementById('us-val').innerText = `$${formatNum(us.val, 2)}`;
             document.getElementById('us-realized').innerText = `${us.realz >= 0 ? '+' : ''}$${formatNum(us.realz, 2)}`;
+            document.getElementById('us-div').innerText = `+$${formatNum(us.div, 2)}`;
 
             const totCost = hk.cost + (us.cost * fx);
+            const totBought = positions.reduce((a, b) => a + (b.currency === 'HKD' ? b.totalBoughtCost : b.totalBoughtCost * fx), 0);
             const totVal = hk.val + (us.val * fx);
-            const totUnreal = hk.unreal + (us.unreal * fx);
             const totRealz = hk.realz + (us.realz * fx);
-            const totPct = totCost > 0 ? (totUnreal / totCost) * 100 : 0;
+            const totDiv = hk.div + (us.div * fx);
+            const totNet = hk.totalNet + (us.totalNet * fx);
+            const totPct = totBought > 0 ? (totNet / totBought) * 100 : 0;
 
-            const wins = positions.filter(p => ((p.unrealizedPnl || 0) + p.realizedPnl) > 0).length;
-            const totalEvaluated = positions.filter(p => p.curPrice !== null || Math.abs(p.realizedPnl) > 0).length;
+            const wins = positions.filter(p => p.totalNetPnl > 0).length;
+            const totalEvaluated = positions.filter(p => p.curPrice !== null || Math.abs(p.realizedPnl) > 0 || p.dividendTotal > 0).length;
             const winRate = totalEvaluated > 0 ? ((wins / totalEvaluated) * 100).toFixed(0) : '--';
 
             document.getElementById('win-rate-badge').innerText = `勝率 ${winRate}% (${wins}/${totalEvaluated})`;
-            document.getElementById('total-pnl').innerHTML = fmtPnlHtml(totUnreal, totPct, 'HK$');
+            document.getElementById('total-pnl').innerHTML = fmtPnlHtml(totNet, totPct, 'HK$');
             document.getElementById('total-cost').innerText = `HK$${formatNum(totCost, 0)}`;
             document.getElementById('total-val').innerText = `HK$${formatNum(totVal, 0)}`;
             document.getElementById('total-realized').innerText = `${totRealz >= 0 ? '+' : ''}HK$${formatNum(totRealz, 0)}`;
+            document.getElementById('total-div').innerText = `+HK$${formatNum(totDiv, 0)}`;
 
             const thead = document.getElementById('main-thead');
             const tbody = document.getElementById('main-tbody');
 
             if (activeMode === 'history') {
-                document.getElementById('table-title').innerText = '📜 全部買賣交易流水帳';
-                document.getElementById('table-subtitle').innerText = '包含真實倉與虛擬測試倉的所有歷史買賣紀錄';
+                document.getElementById('table-title').innerText = '📜 全部買賣與股息流水帳';
+                document.getElementById('table-subtitle').innerText = '包含真實倉與虛擬測試倉的所有買賣及派息紀錄';
                 thead.innerHTML = `
                     <tr>
                         <th class="py-3.5 px-4">日期</th>
                         <th class="py-3.5 px-3 text-center">倉位</th>
-                        <th class="py-3.5 px-3 text-center">動作</th>
+                        <th class="py-3.5 px-3 text-center">類型</th>
                         <th class="py-3.5 px-4">代號</th>
                         <th class="py-3.5 px-3 text-right">股數</th>
-                        <th class="py-3.5 px-3 text-right">成交價</th>
+                        <th class="py-3.5 px-3 text-right">單價 / 股息額</th>
                         <th class="py-3.5 px-3 text-right">手續費</th>
                         <th class="py-3.5 px-4">來源 / 備註</th>
                         <th class="py-3.5 px-3 text-center">操作</th>
@@ -393,7 +513,7 @@
 
                 const rev = [...allTrades].reverse();
                 if (!rev.length) {
-                    tbody.innerHTML = `<tr><td colspan="9" class="p-8 text-center text-slate-300">目前尚無任何交易紀錄，點擊右上角「+ 新增買賣紀錄」開始建立。</td></tr>`;
+                    tbody.innerHTML = `<tr><td colspan="9" class="p-8 text-center text-slate-300">目前尚無任何紀錄，點擊右上角「+ 新增買賣 / 股息」開始建立。</td></tr>`;
                     return;
                 }
                 tbody.innerHTML = rev.map(t => {
@@ -402,14 +522,14 @@
                         : '<span class="px-2 py-0.5 rounded bg-fuchsia-500/20 text-pink-200 text-xs font-bold">🧪 虛擬</span>';
                     const actTag = t.action === 'BUY'
                         ? '<span class="text-emerald-300 font-bold">買入</span>'
-                        : '<span class="text-rose-300 font-bold">賣出</span>';
+                        : (t.action === 'SELL' ? '<span class="text-rose-300 font-bold">賣出</span>' : '<span class="text-amber-300 font-bold">💰 股息</span>');
                     return `
                         <tr class="hover:bg-white/5 transition-colors">
                             <td class="py-3 px-4 font-mono text-slate-300">${t.trade_date}</td>
                             <td class="py-3 px-3 text-center">${typeTag}</td>
                             <td class="py-3 px-3 text-center">${actTag}</td>
                             <td class="py-3 px-4 font-mono font-bold text-white">${t.ticker}</td>
-                            <td class="py-3 px-3 text-right font-mono">${formatNum(t.shares, 2)}</td>
+                            <td class="py-3 px-3 text-right font-mono">${t.action === 'DIVIDEND' ? '--' : formatNum(t.shares, 2)}</td>
                             <td class="py-3 px-3 text-right font-mono">${formatNum(t.price, 3)}</td>
                             <td class="py-3 px-3 text-right font-mono text-slate-400">${formatNum(t.fee, 2)}</td>
                             <td class="py-3 px-4 text-xs"><span class="text-indigo-200 font-semibold">${t.source || ''}</span> <span class="text-slate-400 ml-1">${t.notes || ''}</span></td>
@@ -419,88 +539,95 @@
                 return;
             }
 
-            // Real or Virtual Open Positions
             document.getElementById('table-title').innerText = activeMode === 'real' ? '💼 真實持倉明細' : '🧪 虛擬測試倉明細（Gemini Task 實戰驗證）';
             document.getElementById('table-subtitle').innerText = activeMode === 'real'
-                ? '追蹤你實際買入的股票與 ETF，自動統計加權成本與盈虧'
-                : '模擬買入每日推薦標的，用來驗證分析策略的真實勝率與報酬';
+                ? '支援分批買賣與股息記錄，清倉後的最終賺蝕會保留於「已實現損益」與「含息總盈虧」'
+                : '模擬買入每日推薦標的，用來驗證分析策略的真實勝率與含息總報酬';
 
             thead.innerHTML = `
                 <tr>
                     <th class="py-3.5 px-4">代號 / 名稱</th>
                     <th class="py-3.5 px-3 text-right">持有股數</th>
-                    <th class="py-3.5 px-3 text-right">加權成本均價</th>
+                    <th class="py-3.5 px-3 text-right">成本均價</th>
                     <th class="py-3.5 px-3 text-right">最新現價</th>
-                    <th class="py-3.5 px-3 text-right">目前市值</th>
-                    <th class="py-3.5 px-4 text-right">未實現盈虧</th>
+                    <th class="py-3.5 px-3 text-right">未實現盈虧</th>
                     <th class="py-3.5 px-3 text-right">已實現損益</th>
+                    <th class="py-3.5 px-3 text-right">累計股息</th>
+                    <th class="py-3.5 px-4 text-right">含息總賺蝕</th>
                     <th class="py-3.5 px-4">來源與筆記</th>
-                    <th class="py-3.5 px-3 text-center">加碼 / 賣出</th>
+                    <th class="py-3.5 px-3 text-center">操作</th>
                 </tr>`;
 
             if (!positions.length) {
-                tbody.innerHTML = `<tr><td colspan="9" class="p-8 text-center text-slate-300">目前此倉位尚無紀錄，點擊右上角「+ 新增買賣紀錄」即可開始追蹤賺蝕！</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="10" class="p-8 text-center text-slate-300">目前此倉位尚無紀錄，點擊右上角「+ 新增買賣 / 股息」即可開始追蹤！</td></tr>`;
                 return;
             }
 
             tbody.innerHTML = positions.map(p => {
                 const cSym = p.currency === 'HKD' ? 'HK$' : '$';
                 const isClosed = p.shares <= 0.0001;
-                const pnlCls = (p.unrealizedPnl || 0) > 0 ? 'text-emerald-300' : ((p.unrealizedPnl || 0) < 0 ? 'text-rose-300' : 'text-slate-300');
+                const unrealCls = (p.unrealizedPnl || 0) > 0 ? 'text-emerald-300' : ((p.unrealizedPnl || 0) < 0 ? 'text-rose-300' : 'text-slate-300');
                 const realCls = p.realizedPnl > 0 ? 'text-emerald-300' : (p.realizedPnl < 0 ? 'text-rose-300' : 'text-slate-400');
+                const netCls = p.totalNetPnl > 0 ? 'text-emerald-300' : (p.totalNetPnl < 0 ? 'text-rose-300' : 'text-white');
 
                 return `
-                    <tr class="hover:bg-white/5 transition-colors ${isClosed ? 'opacity-60' : ''}">
+                    <tr class="hover:bg-white/5 transition-colors ${isClosed ? 'opacity-75' : ''}">
                         <td class="py-3.5 px-4">
-                            <div class="font-mono font-bold text-base text-white">${p.ticker} ${isClosed ? '<span class="text-[11px] bg-white/10 px-1.5 py-0.5 rounded text-slate-300">已清倉</span>' : ''}</div>
+                            <div class="font-mono font-bold text-base text-white">${p.ticker} ${isClosed ? '<span class="text-[11px] bg-white/15 px-1.5 py-0.5 rounded text-cyan-200 ml-1">已清倉</span>' : ''}</div>
                             <div class="text-xs text-slate-300">${p.quote?.company_name || p.currency}</div>
                         </td>
                         <td class="py-3.5 px-3 text-right font-mono font-semibold">${formatNum(p.shares, 2)}</td>
                         <td class="py-3.5 px-3 text-right font-mono">${isClosed ? '--' : cSym + formatNum(p.avgCost, 3)}</td>
-                        <td class="py-3.5 px-3 text-right font-mono font-bold text-cyan-200">${p.curPrice !== null ? cSym + formatNum(p.curPrice, 3) : '<span class="text-xs text-amber-300">無最新報價</span>'}</td>
-                        <td class="py-3.5 px-3 text-right font-mono">${p.marketVal !== null ? cSym + formatNum(p.marketVal, 2) : '--'}</td>
-                        <td class="py-3.5 px-4 text-right font-mono font-bold ${pnlCls}">
-                            ${p.unrealizedPnl !== null ? `${p.unrealizedPnl >= 0 ? '+' : ''}${cSym}${formatNum(p.unrealizedPnl, 2)}<div class="text-xs font-normal">(${p.unrealizedPct >= 0 ? '+' : ''}${p.unrealizedPct.toFixed(2)}%)</div>` : '--'}
-                        </td>
+                        <td class="py-3.5 px-3 text-right font-mono font-bold text-cyan-200">${isClosed ? '--' : (p.curPrice !== null ? cSym + formatNum(p.curPrice, 3) : '<span class="text-xs text-amber-300">無報價</span>')}</td>
+                        <td class="py-3.5 px-3 text-right font-mono ${unrealCls}">${isClosed || p.unrealizedPnl === null ? '--' : `${p.unrealizedPnl >= 0 ? '+' : ''}${cSym}${formatNum(p.unrealizedPnl, 2)}`}</td>
                         <td class="py-3.5 px-3 text-right font-mono font-semibold ${realCls}">${p.realizedPnl >= 0 ? '+' : ''}${cSym}${formatNum(p.realizedPnl, 2)}</td>
+                        <td class="py-3.5 px-3 text-right font-mono font-semibold text-amber-300">${p.dividendTotal > 0 ? `+${cSym}${formatNum(p.dividendTotal, 2)}` : '--'}</td>
+                        <td class="py-3.5 px-4 text-right font-mono font-bold ${netCls}">
+                            ${p.totalNetPnl >= 0 ? '+' : ''}${cSym}${formatNum(p.totalNetPnl, 2)}
+                            ${p.totalRoiPct !== null ? `<div class="text-xs font-normal">(${p.totalRoiPct >= 0 ? '+' : ''}${p.totalRoiPct.toFixed(2)}%)</div>` : ''}
+                        </td>
                         <td class="py-3.5 px-4 text-xs max-w-xs">
                             <span class="px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-200 border border-indigo-400/20 font-semibold">${p.lastSource || '手動'}</span>
                             ${p.lastNotes ? `<div class="text-slate-300 mt-1 truncate" title="${p.lastNotes}">${p.lastNotes}</div>` : ''}
                         </td>
-                        <td class="py-3.5 px-3 text-center whitespace-nowrap">
-                            <button onclick="openTradeModal('${p.ticker}')" class="text-xs bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold px-3 py-1.5 rounded-lg transition-colors">+ 紀錄</button>
+                        <td class="py-3.5 px-3 text-center whitespace-nowrap space-x-1">
+                            <button onclick="openTradeModal('${p.ticker}', 'BUY')" class="text-xs bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold px-2.5 py-1 rounded-lg transition-colors">+ 買賣</button>
+                            <button onclick="openTradeModal('${p.ticker}', 'DIVIDEND')" class="text-xs bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/30 text-amber-200 font-bold px-2.5 py-1 rounded-lg transition-colors">+ 股息</button>
                         </td>
                     </tr>`;
             }).join('');
         }
 
-        function openTradeModal(prefillTicker = '') {
+        function openTradeModal(prefillTicker = '', prefillAction = 'BUY') {
             document.getElementById('t-type').value = activeMode === 'virtual' ? 'virtual' : 'real';
+            document.getElementById('t-action').value = prefillAction;
             document.getElementById('t-ticker').value = prefillTicker;
             document.getElementById('t-date').value = new Date().toISOString().slice(0, 10);
             document.getElementById('t-shares').value = '';
             document.getElementById('t-price').value = '';
             document.getElementById('t-fee').value = '0';
             document.getElementById('t-notes').value = '';
+            onActionChange();
             document.getElementById('trade-modal').classList.remove('hidden');
         }
 
         function closeTradeModal() { document.getElementById('trade-modal').classList.add('hidden'); }
 
         async function submitTrade() {
+            const act = document.getElementById('t-action').value;
             const payload = {
                 portfolio_type: document.getElementById('t-type').value,
-                action: document.getElementById('t-action').value,
+                action: act,
                 ticker: document.getElementById('t-ticker').value.trim().toUpperCase(),
                 trade_date: document.getElementById('t-date').value,
-                shares: parseFloat(document.getElementById('t-shares').value),
+                shares: act === 'DIVIDEND' ? 1 : parseFloat(document.getElementById('t-shares').value),
                 price: parseFloat(document.getElementById('t-price').value),
-                fee: parseFloat(document.getElementById('t-fee').value) || 0,
+                fee: act === 'DIVIDEND' ? 0 : (parseFloat(document.getElementById('t-fee').value) || 0),
                 source: document.getElementById('t-source').value,
                 notes: document.getElementById('t-notes').value.trim() || null
             };
-            if (!payload.ticker || !payload.trade_date || !payload.shares || !payload.price) {
-                alert('請填寫代號、日期、股數與成交單價！');
+            if (!payload.ticker || !payload.trade_date || !payload.shares || isNaN(payload.price)) {
+                alert('請填寫代號、日期與金額/股數！');
                 return;
             }
             const btn = document.getElementById('btn-submit-trade');
@@ -516,12 +643,12 @@
         }
 
         async function deleteTrade(id) {
-            if (!confirm('確定要刪除這筆交易紀錄嗎？')) return;
+            if (!confirm('確定要刪除這筆紀錄嗎？')) return;
             await supabaseClient.from('portfolio_trades').delete().eq('id', id);
             loadAllData();
         }
 
-        document.addEventListener('DOMContentLoaded', loadAllData);
+        document.addEventListener('DOMContentLoaded', checkAuthAndInit);
     </script>
 </body>
 </html>
