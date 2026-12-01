@@ -81,7 +81,7 @@
             <div class="flex flex-wrap items-center gap-2.5">
                 <a href="index.html" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-200 hover:text-white bg-white/5 hover:bg-white/15 border border-white/10 transition-all">🌡️ 宏觀廣度與板塊輪動</a>
                 <a href="screener.html" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-200 hover:text-white bg-white/5 hover:bg-white/15 border border-white/10 transition-all">👑 選股與深度分析</a>
-                <a href="portfolio.html" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-200 hover:text-white bg-white/5 hover:bg-white/15 border border-white/10 transition-all">🧪 策略復盤驗證</a>
+                <a href="strategy_review.html" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-200 hover:text-white bg-white/5 hover:bg-white/15 border border-white/10 transition-all">🧪 策略復盤驗證</a>
                 <a href="#" class="px-4 py-2 rounded-xl text-sm font-bold text-white bg-gradient-to-r from-indigo-500/80 to-fuchsia-500/80 border border-white/25 shadow-md cursor-default">✨ 實戰與虛擬持倉</a>
             </div>
             <div class="flex items-center gap-3">
@@ -94,24 +94,25 @@
         <!-- 懸浮模式切換與快速記帳列 -->
         <div class="sticky top-2 z-40 glass-strong rounded-2xl px-5 py-3.5 shadow-2xl flex flex-wrap items-center justify-between gap-3">
             <div class="flex flex-wrap items-center gap-3">
-                <h1 class="text-lg sm:text-xl font-bold bg-gradient-to-r from-cyan-200 via-indigo-200 to-pink-200 bg-clip-text text-transparent mr-1">✨ 持倉盈虧追蹤</h1>
-                <div class="flex bg-white/5 p-1 rounded-xl border border-white/10 text-xs sm:text-sm font-bold">
-                    <button id="tab-real" onclick="switchMode('real')" class="px-4 py-1.5 rounded-lg bg-gradient-to-r from-cyan-500 to-blue-600 text-white shadow transition-all">💼 真實持倉</button>
-                    <button id="tab-virtual" onclick="switchMode('virtual')" class="px-4 py-1.5 rounded-lg text-slate-300 hover:text-white transition-all">🧪 虛擬測試倉 (AI 驗證)</button>
-                    <button id="tab-history" onclick="switchMode('history')" class="px-4 py-1.5 rounded-lg text-slate-300 hover:text-white transition-all">📜 交易與股息流水帳</button>
+                <h1 class="text-lg sm:text-xl font-bold bg-gradient-to-r from-cyan-200 via-indigo-200 to-pink-200 bg-clip-text text-transparent mr-1">✨ 持倉與收息追蹤</h1>
+                <div class="flex flex-wrap bg-white/5 p-1 rounded-xl border border-white/10 text-xs sm:text-sm font-bold gap-1">
+                    <button id="tab-real" onclick="switchMode('real')" class="px-3.5 py-1.5 rounded-lg bg-gradient-to-r from-cyan-500 to-blue-600 text-white shadow transition-all">💼 真實持倉</button>
+                    <button id="tab-virtual" onclick="switchMode('virtual')" class="px-3.5 py-1.5 rounded-lg text-slate-300 hover:text-white transition-all">🧪 虛擬測試倉</button>
+                    <button id="tab-history" onclick="switchMode('history')" class="px-3.5 py-1.5 rounded-lg text-slate-300 hover:text-white transition-all">📜 交易與股息流水帳</button>
+                    <button id="tab-income" onclick="switchMode('income')" class="px-3.5 py-1.5 rounded-lg text-slate-300 hover:text-white transition-all">💰 定期與股息現金流</button>
                 </div>
             </div>
 
-            <div class="flex flex-wrap items-center gap-3">
+            <div class="flex flex-wrap items-center gap-2.5">
                 <div class="flex items-center gap-2 bg-white/5 border border-white/15 rounded-xl px-3 py-1.5 text-xs sm:text-sm">
                     <span class="text-indigo-200">USD/HKD:</span>
                     <input type="number" id="fx-rate" value="7.78" step="0.01" oninput="renderView()" class="w-14 bg-transparent font-mono font-bold text-cyan-300 outline-none text-right">
                 </div>
-                <button onclick="openTradeModal()" class="bg-gradient-to-r from-fuchsia-500 to-indigo-500 hover:from-fuchsia-400 hover:to-indigo-400 text-white text-sm font-bold px-4 py-2 rounded-xl shadow-lg shadow-fuchsia-500/20 transition-all">+ 新增買賣 / 股息</button>
+                <button id="btn-primary-add" onclick="handlePrimaryAdd()" class="bg-gradient-to-r from-fuchsia-500 to-indigo-500 hover:from-fuchsia-400 hover:to-indigo-400 text-white text-sm font-bold px-4 py-2 rounded-xl shadow-lg shadow-fuchsia-500/20 transition-all">+ 新增買賣 / 股息</button>
             </div>
         </div>
 
-        <!-- 盈虧總覽卡片（港股 HKD / 美股 USD / 合併 HKD） -->
+        <!-- 股票倉位總覽卡片（真實 / 虛擬 / 流水帳模式顯示） -->
         <section id="summary-cards" class="grid grid-cols-1 lg:grid-cols-3 gap-5">
             <!-- 港股 HKD -->
             <div class="glass-card rounded-2xl p-5 space-y-3 relative overflow-hidden">
@@ -159,6 +160,41 @@
             </div>
         </section>
 
+        <!-- 獨立定期與股息現金流總覽（僅在 income 分頁顯示，與股票倉位完全獨立） -->
+        <section id="income-summary-section" class="hidden space-y-5">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <div class="glass-card rounded-2xl p-5 border-amber-400/25">
+                    <div class="text-xs font-bold text-amber-200">🏦 在期定期本金合計 (折算HKD)</div>
+                    <div id="inc-principal" class="text-2xl font-bold font-mono text-white mt-2">--</div>
+                    <div id="inc-principal-sub" class="text-xs text-slate-400 mt-1">--</div>
+                </div>
+                <div class="glass-card rounded-2xl p-5 border-emerald-400/25">
+                    <div class="text-xs font-bold text-emerald-200">💵 在期預期利息 (折算HKD)</div>
+                    <div id="inc-expected-int" class="text-2xl font-bold font-mono text-emerald-300 mt-2">--</div>
+                    <div id="inc-soon-badge" class="text-xs text-slate-400 mt-1">--</div>
+                </div>
+                <div class="glass-card rounded-2xl p-5 border-cyan-400/25">
+                    <div class="text-xs font-bold text-cyan-200">💰 已實收定期利息 (折算HKD)</div>
+                    <div id="inc-realized-int" class="text-2xl font-bold font-mono text-cyan-300 mt-2">--</div>
+                    <div class="text-xs text-slate-400 mt-1">含已到期與結算之定期利息</div>
+                </div>
+                <div class="glass-card rounded-2xl p-5 border-fuchsia-400/30">
+                    <div class="text-xs font-bold text-pink-200">✨ 累計總被動現金流 (折算HKD)</div>
+                    <div id="inc-total-passive" class="text-2xl font-bold font-mono text-pink-200 mt-2">--</div>
+                    <div id="inc-monthly-avg" class="text-xs text-slate-300 mt-1">股票股息 + 定期實收利息</div>
+                </div>
+            </div>
+
+            <!-- 月度被動收入統計表（股票股息 + 定期利息） -->
+            <div class="glass-card rounded-2xl p-5">
+                <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
+                    <h3 class="text-base font-bold text-white">📅 月度被動收入統計（真實股票股息 ＋ 定期實收利息，折算 HKD）</h3>
+                    <span class="text-xs text-slate-300">依股息入帳日與定期到期/實收日彙總</span>
+                </div>
+                <div id="monthly-income-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3"></div>
+            </div>
+        </section>
+
         <!-- 主要明細表 -->
         <section class="glass-card rounded-2xl overflow-hidden shadow-xl">
             <div class="px-6 py-4 border-b border-white/10 flex flex-wrap justify-between items-center gap-2">
@@ -179,11 +215,11 @@
         </section>
     </div>
 
-    <!-- 新增買賣 / 股息紀錄 Modal -->
+    <!-- 新增 / 修改 買賣與股息紀錄 Modal -->
     <div id="trade-modal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="glass-strong rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden border border-white/20">
             <div class="bg-gradient-to-r from-indigo-600/80 to-fuchsia-600/80 px-6 py-4 flex justify-between items-center">
-                <h3 class="text-lg font-bold text-white">✨ 新增買賣 / 股息紀錄</h3>
+                <h3 id="trade-modal-title" class="text-lg font-bold text-white">✨ 新增買賣 / 股息紀錄</h3>
                 <button onclick="closeTradeModal()" class="text-white/70 hover:text-white font-bold text-xl leading-none">&times;</button>
             </div>
             <div class="p-6 space-y-4 text-sm">
@@ -256,7 +292,77 @@
         </div>
     </div>
 
-    <!-- 設定 / 修改密碼 Modal（支援受邀用戶首次設定密碼） -->
+    <!-- 新增 / 修改 定期存款與利息 Modal -->
+    <div id="deposit-modal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass-strong rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden border border-white/20">
+            <div class="bg-gradient-to-r from-amber-500/80 to-fuchsia-600/80 px-6 py-4 flex justify-between items-center">
+                <h3 id="deposit-modal-title" class="text-lg font-bold text-white">🏦 新增定期存款 / 利息紀錄</h3>
+                <button onclick="closeDepositModal()" class="text-white/70 hover:text-white font-bold text-xl leading-none">&times;</button>
+            </div>
+            <div class="p-6 space-y-4 text-sm">
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-indigo-200 mb-1">銀行 / 機構名稱</label>
+                        <input type="text" id="d-bank" placeholder="如 滙豐 / ZA Bank / 富途現金寶" class="w-full bg-slate-900/80 border border-white/20 rounded-xl p-2.5 text-white outline-none focus:border-amber-400">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-indigo-200 mb-1">幣別</label>
+                        <select id="d-currency" class="w-full bg-slate-900/80 border border-white/20 rounded-xl p-2.5 text-white outline-none focus:border-amber-400">
+                            <option value="HKD">🇭🇰 港幣 (HKD)</option>
+                            <option value="USD">🇺🇸 美元 (USD)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-indigo-200 mb-1">本金金額</label>
+                        <input type="number" step="0.01" id="d-principal" placeholder="100000" class="w-full bg-slate-900/80 border border-white/20 rounded-xl p-2.5 text-white font-mono outline-none focus:border-amber-400">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-indigo-200 mb-1">年利率 (%)</label>
+                        <input type="number" step="0.01" id="d-rate" placeholder="4.20" class="w-full bg-slate-900/80 border border-white/20 rounded-xl p-2.5 text-white font-mono outline-none focus:border-amber-400">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-indigo-200 mb-1">起息日</label>
+                        <input type="date" id="d-start" class="w-full bg-slate-900/80 border border-white/20 rounded-xl p-2.5 text-white font-mono outline-none focus:border-amber-400">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-indigo-200 mb-1">到期日 / 派息日</label>
+                        <input type="date" id="d-maturity" class="w-full bg-slate-900/80 border border-white/20 rounded-xl p-2.5 text-white font-mono outline-none focus:border-amber-400">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-indigo-200 mb-1">狀態</label>
+                        <select id="d-status" class="w-full bg-slate-900/80 border border-white/20 rounded-xl p-2.5 text-white outline-none focus:border-amber-400">
+                            <option value="ACTIVE">⏳ 計息中 (未到期)</option>
+                            <option value="SETTLED">✅ 已到期 / 已實收利息</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-indigo-200 mb-1">實收利息（到期後填寫）</label>
+                        <input type="number" step="0.01" id="d-actual" value="0" class="w-full bg-slate-900/80 border border-white/20 rounded-xl p-2.5 text-white font-mono outline-none focus:border-amber-400">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-indigo-200 mb-1">備註</label>
+                    <input type="text" id="d-notes" placeholder="例如：3 個月新資金定存優惠" class="w-full bg-slate-900/80 border border-white/20 rounded-xl p-2.5 text-white outline-none focus:border-amber-400">
+                </div>
+            </div>
+            <div class="px-6 py-4 bg-white/5 border-t border-white/10 flex justify-end gap-3">
+                <button onclick="closeDepositModal()" class="px-4 py-2 rounded-xl text-sm font-bold text-slate-300 hover:text-white bg-white/5 border border-white/10">取消</button>
+                <button id="btn-submit-deposit" onclick="submitDeposit()" class="px-5 py-2 rounded-xl text-sm font-bold text-white bg-gradient-to-r from-amber-500 to-fuchsia-600 hover:from-amber-400 hover:to-fuchsia-500 shadow-lg">儲存定存</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 設定 / 修改密碼 Modal -->
     <div id="password-modal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="glass-strong rounded-2xl shadow-2xl w-full max-w-md overflow-hidden border border-white/20">
             <div class="bg-gradient-to-r from-cyan-600/80 to-indigo-600/80 px-6 py-4 flex justify-between items-center">
@@ -280,22 +386,21 @@
 
     <script>
         let allTrades = [];
+        let allDeposits = [];
         let latestPrices = {};
-        let activeMode = 'real';
+        let activeMode = 'real'; // 'real' | 'virtual' | 'history' | 'income'
+        let editingTradeId = null;
+        let editingDepositId = null;
 
         async function checkAuthAndInit() {
             const isInviteOrRecovery = window.location.hash.includes('type=invite') || window.location.hash.includes('type=recovery');
             const { data: { session } } = await supabaseClient.auth.getSession();
             updateAuthUI(session);
-            if (session && isInviteOrRecovery) {
-                openPasswordModal();
-            }
+            if (session && isInviteOrRecovery) openPasswordModal();
 
             supabaseClient.auth.onAuthStateChange((event, newSession) => {
                 updateAuthUI(newSession);
-                if (newSession && (event === 'PASSWORD_RECOVERY' || isInviteOrRecovery)) {
-                    openPasswordModal();
-                }
+                if (newSession && (event === 'PASSWORD_RECOVERY' || isInviteOrRecovery)) openPasswordModal();
             });
         }
 
@@ -331,10 +436,7 @@
             document.getElementById('pw-msg').classList.add('hidden');
             document.getElementById('password-modal').classList.remove('hidden');
         }
-
-        function closePasswordModal() {
-            document.getElementById('password-modal').classList.add('hidden');
-        }
+        function closePasswordModal() { document.getElementById('password-modal').classList.add('hidden'); }
 
         async function saveNewPassword() {
             const pw = document.getElementById('new-password').value;
@@ -380,30 +482,44 @@
             const password = document.getElementById('login-password').value;
             const errBox = document.getElementById('login-error');
             const btn = document.getElementById('btn-login');
-
             errBox.classList.add('hidden');
             btn.innerText = '驗證中...';
             const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
             btn.innerText = '登入查看持倉';
-
             if (error) {
                 errBox.innerText = '登入失敗：請檢查電郵或密碼是否正確。';
                 errBox.classList.remove('hidden');
             }
         }
 
-        async function handleLogout() {
-            await supabaseClient.auth.signOut();
-        }
+        async function handleLogout() { await supabaseClient.auth.signOut(); }
 
         function switchMode(m) {
             activeMode = m;
-            const clsActive = 'px-4 py-1.5 rounded-lg bg-gradient-to-r from-cyan-500 to-blue-600 text-white shadow transition-all';
-            const clsInactive = 'px-4 py-1.5 rounded-lg text-slate-300 hover:text-white transition-all';
-            document.getElementById('tab-real').className = m === 'real' ? clsActive : clsInactive;
-            document.getElementById('tab-virtual').className = m === 'virtual' ? 'px-4 py-1.5 rounded-lg bg-gradient-to-r from-fuchsia-500 to-purple-600 text-white shadow transition-all' : clsInactive;
-            document.getElementById('tab-history').className = m === 'history' ? clsActive : clsInactive;
+            const clsInactive = 'px-3.5 py-1.5 rounded-lg text-slate-300 hover:text-white transition-all';
+            document.getElementById('tab-real').className = m === 'real' ? 'px-3.5 py-1.5 rounded-lg bg-gradient-to-r from-cyan-500 to-blue-600 text-white shadow transition-all' : clsInactive;
+            document.getElementById('tab-virtual').className = m === 'virtual' ? 'px-3.5 py-1.5 rounded-lg bg-gradient-to-r from-fuchsia-500 to-purple-600 text-white shadow transition-all' : clsInactive;
+            document.getElementById('tab-history').className = m === 'history' ? 'px-3.5 py-1.5 rounded-lg bg-gradient-to-r from-cyan-500 to-blue-600 text-white shadow transition-all' : clsInactive;
+            document.getElementById('tab-income').className = m === 'income' ? 'px-3.5 py-1.5 rounded-lg bg-gradient-to-r from-amber-500 to-pink-600 text-white shadow transition-all' : clsInactive;
+
+            const addBtn = document.getElementById('btn-primary-add');
+            if (m === 'income') {
+                addBtn.innerText = '+ 新增定期 / 利息';
+                addBtn.className = 'bg-gradient-to-r from-amber-500 to-pink-600 hover:from-amber-400 hover:to-pink-500 text-white text-sm font-bold px-4 py-2 rounded-xl shadow-lg transition-all';
+                document.getElementById('summary-cards').classList.add('hidden');
+                document.getElementById('income-summary-section').classList.remove('hidden');
+            } else {
+                addBtn.innerText = '+ 新增買賣 / 股息';
+                addBtn.className = 'bg-gradient-to-r from-fuchsia-500 to-indigo-500 hover:from-fuchsia-400 hover:to-indigo-400 text-white text-sm font-bold px-4 py-2 rounded-xl shadow-lg shadow-fuchsia-500/20 transition-all';
+                document.getElementById('summary-cards').classList.remove('hidden');
+                document.getElementById('income-summary-section').classList.add('hidden');
+            }
             renderView();
+        }
+
+        function handlePrimaryAdd() {
+            if (activeMode === 'income') openDepositModal();
+            else openTradeModal();
         }
 
         function onActionChange() {
@@ -432,14 +548,14 @@
         async function loadAllData() {
             document.getElementById('sync-status').innerText = '同步資料庫中...';
             try {
-                const { data: trades, error: tErr } = await supabaseClient
-                    .from('portfolio_trades')
-                    .select('*')
-                    .order('trade_date', { ascending: true })
-                    .order('id', { ascending: true });
+                const [tradesRes, depRes] = await Promise.all([
+                    supabaseClient.from('portfolio_trades').select('*').order('trade_date', { ascending: true }).order('id', { ascending: true }),
+                    supabaseClient.from('fixed_deposits').select('*').order('maturity_date', { ascending: true })
+                ]);
 
-                if (tErr) throw tErr;
-                allTrades = trades || [];
+                if (tradesRes.error) throw tradesRes.error;
+                allTrades = tradesRes.data || [];
+                allDeposits = depRes.error ? [] : (depRes.data || []);
 
                 const tickers = [...new Set(allTrades.map(t => t.ticker))];
                 const hkTickers = tickers.filter(t => t.toUpperCase().endsWith('.HK'));
@@ -463,54 +579,37 @@
                 (hkPrices.data || []).forEach(r => { latestPrices[r.ticker] = { ...r, currency: 'HKD' }; });
                 (usPrices.data || []).forEach(r => { latestPrices[r.ticker] = { ...r, currency: 'USD' }; });
 
-                document.getElementById('sync-status').innerText = `報價基準：HK ${hkDate || '--'} · US ${usDate || '--'}`;
+                const depWarn = depRes.error ? ' · ⚠️ 請先建 fixed_deposits 表' : '';
+                document.getElementById('sync-status').innerText = `報價基準：HK ${hkDate || '--'} · US ${usDate || '--'}${depWarn}`;
                 renderView();
             } catch (err) {
                 console.error(err);
-                document.getElementById('sync-status').innerText = '讀取失敗（請確認已建立 portfolio_trades 表）';
-                document.getElementById('main-tbody').innerHTML = `<tr><td colspan="10" class="p-8 text-center text-rose-300">尚未建立 <code>portfolio_trades</code> 資料表或連線失敗。請先在 Supabase SQL Editor 執行建表語法。</td></tr>`;
+                document.getElementById('sync-status').innerText = '讀取失敗（請確認已建立資料表）';
+                document.getElementById('main-tbody').innerHTML = `<tr><td colspan="10" class="p-8 text-center text-rose-300">連線失敗或資料表尚未建立，請確認 Supabase SQL 設定。</td></tr>`;
             }
         }
 
         function computePositions(type) {
             const filtered = allTrades.filter(t => t.portfolio_type === type);
             const map = {};
-
             filtered.forEach(t => {
                 const tk = t.ticker;
                 if (!map[tk]) {
-                    map[tk] = {
-                        ticker: tk,
-                        currency: tk.toUpperCase().endsWith('.HK') ? 'HKD' : 'USD',
-                        shares: 0,
-                        totalCost: 0,
-                        totalBoughtCost: 0,
-                        realizedPnl: 0,
-                        dividendTotal: 0,
-                        lastSource: t.source || '',
-                        lastNotes: t.notes || ''
-                    };
+                    map[tk] = { ticker: tk, currency: tk.toUpperCase().endsWith('.HK') ? 'HKD' : 'USD', shares: 0, totalCost: 0, totalBoughtCost: 0, realizedPnl: 0, dividendTotal: 0, lastSource: t.source || '', lastNotes: t.notes || '' };
                 }
                 const pos = map[tk];
-                const sh = Number(t.shares) || 0;
-                const px = Number(t.price) || 0;
-                const fee = Number(t.fee) || 0;
-
+                const sh = Number(t.shares) || 0, px = Number(t.price) || 0, fee = Number(t.fee) || 0;
                 if (t.action === 'BUY') {
                     const amt = (sh * px) + fee;
-                    pos.totalCost += amt;
-                    pos.totalBoughtCost += amt;
-                    pos.shares += sh;
+                    pos.totalCost += amt; pos.totalBoughtCost += amt; pos.shares += sh;
                 } else if (t.action === 'SELL') {
                     const avgCost = pos.shares > 0 ? (pos.totalCost / pos.shares) : 0;
                     const sellShares = Math.min(sh, pos.shares);
                     pos.realizedPnl += ((px - avgCost) * sellShares) - fee;
-                    pos.totalCost -= (avgCost * sellShares);
-                    pos.shares -= sellShares;
+                    pos.totalCost -= (avgCost * sellShares); pos.shares -= sellShares;
                 } else if (t.action === 'DIVIDEND') {
                     pos.dividendTotal += (sh * px);
                 }
-
                 if (t.source && t.action !== 'DIVIDEND') pos.lastSource = t.source;
                 if (t.notes) pos.lastNotes = t.notes;
             });
@@ -527,8 +626,140 @@
             });
         }
 
+        function calcExpectedInterest(dep) {
+            const p = Number(dep.principal) || 0;
+            const r = Number(dep.annual_rate) || 0;
+            const d1 = new Date(dep.start_date), d2 = new Date(dep.maturity_date);
+            const days = Math.max(0, Math.round((d2 - d1) / (1000 * 60 * 60 * 24)));
+            return { days, expected: p * (r / 100) * (days / 365) };
+        }
+
+        function renderIncomeMode(fx) {
+            const toHkd = (amt, curr) => curr === 'USD' ? amt * fx : amt;
+            const activeDeps = allDeposits.filter(d => d.status === 'ACTIVE');
+            const settledDeps = allDeposits.filter(d => d.status === 'SETTLED');
+
+            let activePrinHkd = 0, activePrinHk = 0, activePrinUs = 0, expectedIntHkd = 0, soonCount = 0;
+            const today = new Date(); today.setHours(0,0,0,0);
+
+            activeDeps.forEach(d => {
+                const p = Number(d.principal) || 0;
+                if (d.currency === 'USD') activePrinUs += p; else activePrinHk += p;
+                activePrinHkd += toHkd(p, d.currency);
+                const { expected } = calcExpectedInterest(d);
+                expectedIntHkd += toHkd(expected, d.currency);
+                const daysLeft = Math.ceil((new Date(d.maturity_date) - today) / (1000 * 60 * 60 * 24));
+                if (daysLeft <= 7) soonCount++;
+            });
+
+            const realizedIntHkd = allDeposits.reduce((acc, d) => acc + toHkd(Number(d.actual_interest) || 0, d.currency), 0);
+
+            // 月度被動收入彙總（真實倉股息 + 已實收定期利息）
+            const monthlyMap = {}; // 'YYYY-MM' -> { divHkd, intHkd }
+            allTrades.filter(t => t.portfolio_type === 'real' && t.action === 'DIVIDEND').forEach(t => {
+                const ym = t.trade_date.slice(0, 7);
+                if (!monthlyMap[ym]) monthlyMap[ym] = { divHkd: 0, intHkd: 0 };
+                const curr = t.ticker.toUpperCase().endsWith('.HK') ? 'HKD' : 'USD';
+                monthlyMap[ym].divHkd += toHkd((Number(t.shares) || 1) * (Number(t.price) || 0), curr);
+            });
+            allDeposits.filter(d => Number(d.actual_interest) > 0).forEach(d => {
+                const ym = d.maturity_date.slice(0, 7);
+                if (!monthlyMap[ym]) monthlyMap[ym] = { divHkd: 0, intHkd: 0 };
+                monthlyMap[ym].intHkd += toHkd(Number(d.actual_interest) || 0, d.currency);
+            });
+
+            const totalDivHkd = Object.values(monthlyMap).reduce((a, b) => a + b.divHkd, 0);
+            const totalPassive = totalDivHkd + realizedIntHkd;
+            const monthsArr = Object.keys(monthlyMap).sort().reverse().slice(0, 12);
+            const avgMonthly = monthsArr.length ? (totalPassive / monthsArr.length) : 0;
+
+            document.getElementById('inc-principal').innerText = `HK$${formatNum(activePrinHkd, 0)}`;
+            document.getElementById('inc-principal-sub').innerText = `HK$${formatNum(activePrinHk, 0)} + US$${formatNum(activePrinUs, 0)} (${activeDeps.length} 筆在期)`;
+            document.getElementById('inc-expected-int').innerText = `+HK$${formatNum(expectedIntHkd, 0)}`;
+            document.getElementById('inc-soon-badge').innerText = soonCount > 0 ? `⚠️ ${soonCount} 筆將於 7 日內到期或已到期` : '無急迫到期定存';
+            document.getElementById('inc-realized-int').innerText = `+HK$${formatNum(realizedIntHkd, 0)}`;
+            document.getElementById('inc-total-passive').innerText = `+HK$${formatNum(totalPassive, 0)}`;
+            document.getElementById('inc-monthly-avg').innerText = `有紀錄月份平均：HK$${formatNum(avgMonthly, 0)} / 月`;
+
+            const grid = document.getElementById('monthly-income-grid');
+            if (!monthsArr.length) {
+                grid.innerHTML = `<div class="col-span-full text-xs text-slate-400 py-2">尚無實收股息或已入帳定期利息紀錄</div>`;
+            } else {
+                grid.innerHTML = monthsArr.map(ym => {
+                    const m = monthlyMap[ym];
+                    const tot = m.divHkd + m.intHkd;
+                    return `
+                        <div class="bg-white/5 border border-white/10 rounded-xl p-3">
+                            <div class="text-xs font-mono text-indigo-200 font-bold">${ym}</div>
+                            <div class="text-base font-mono font-bold text-emerald-300 mt-1">+HK$${formatNum(tot, 0)}</div>
+                            <div class="text-[11px] text-slate-400 mt-1">息: $${formatNum(m.divHkd, 0)} · 存: $${formatNum(m.intHkd, 0)}</div>
+                        </div>`;
+                }).join('');
+            }
+
+            document.getElementById('table-title').innerText = '🏦 定期存款與利息明細（與股票倉位獨立統計）';
+            document.getElementById('table-subtitle').innerText = '追蹤各銀行定存本金、年利率、到期提醒與實收利息，支援隨時修改或標記入帳';
+
+            const thead = document.getElementById('main-thead');
+            const tbody = document.getElementById('main-tbody');
+            thead.innerHTML = `
+                <tr>
+                    <th class="py-3.5 px-4">銀行 / 機構</th>
+                    <th class="py-3.5 px-3 text-right">本金</th>
+                    <th class="py-3.5 px-3 text-right">年利率</th>
+                    <th class="py-3.5 px-3 text-center">起息 ➔ 到期日</th>
+                    <th class="py-3.5 px-3 text-center">狀態 / 倒數</th>
+                    <th class="py-3.5 px-3 text-right">預期利息</th>
+                    <th class="py-3.5 px-3 text-right">實收利息</th>
+                    <th class="py-3.5 px-4">備註</th>
+                    <th class="py-3.5 px-3 text-center">操作</th>
+                </tr>`;
+
+            if (!allDeposits.length) {
+                tbody.innerHTML = `<tr><td colspan="9" class="p-8 text-center text-slate-300">目前尚無定期存款紀錄，點擊右上角「+ 新增定期 / 利息」即可開始記錄！</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = allDeposits.map(d => {
+                const cSym = d.currency === 'USD' ? 'US$' : 'HK$';
+                const { days, expected } = calcExpectedInterest(d);
+                const daysLeft = Math.ceil((new Date(d.maturity_date) - today) / (1000 * 60 * 60 * 24));
+                let statusBadge = '';
+                if (d.status === 'SETTLED') {
+                    statusBadge = '<span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-200 text-xs font-bold">✅ 已入帳</span>';
+                } else if (daysLeft < 0) {
+                    statusBadge = `<span class="px-2 py-0.5 rounded bg-rose-500/25 text-rose-200 text-xs font-bold">🔴 已到期 (${Math.abs(daysLeft)}天)</span>`;
+                } else if (daysLeft <= 7) {
+                    statusBadge = `<span class="px-2 py-0.5 rounded bg-amber-500/25 text-amber-200 text-xs font-bold">⚠️ 剩 ${daysLeft} 天</span>`;
+                } else {
+                    statusBadge = `<span class="px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-200 text-xs font-bold">⏳ 剩 ${daysLeft} 天</span>`;
+                }
+
+                return `
+                    <tr class="hover:bg-white/5 transition-colors ${d.status === 'SETTLED' ? 'opacity-75' : ''}">
+                        <td class="py-3.5 px-4 font-bold text-white">${d.bank_name} <span class="text-xs font-mono text-slate-400 ml-1">${d.currency}</span></td>
+                        <td class="py-3.5 px-3 text-right font-mono font-semibold">${cSym}${formatNum(d.principal, 0)}</td>
+                        <td class="py-3.5 px-3 text-right font-mono font-bold text-amber-300">${formatNum(d.annual_rate, 2)}%</td>
+                        <td class="py-3.5 px-3 text-center font-mono text-xs text-slate-300">${d.start_date} ➔ ${d.maturity_date} <span class="text-slate-400">(${days}天)</span></td>
+                        <td class="py-3.5 px-3 text-center">${statusBadge}</td>
+                        <td class="py-3.5 px-3 text-right font-mono text-emerald-200">+${cSym}${formatNum(expected, 2)}</td>
+                        <td class="py-3.5 px-3 text-right font-mono font-bold text-cyan-300">${Number(d.actual_interest) > 0 ? `+${cSym}${formatNum(d.actual_interest, 2)}` : '--'}</td>
+                        <td class="py-3.5 px-4 text-xs text-slate-300 max-w-xs truncate" title="${d.notes || ''}">${d.notes || ''}</td>
+                        <td class="py-3.5 px-3 text-center whitespace-nowrap space-x-1.5">
+                            <button onclick="openDepositModal(${d.id})" class="text-xs bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold px-2.5 py-1 rounded-lg">✏️ 修改</button>
+                            <button onclick="deleteDeposit(${d.id})" class="text-xs text-rose-300 hover:underline font-bold">刪除</button>
+                        </td>
+                    </tr>`;
+            }).join('');
+        }
+
         function renderView() {
             const fx = parseFloat(document.getElementById('fx-rate').value) || 7.78;
+            if (activeMode === 'income') {
+                renderIncomeMode(fx);
+                return;
+            }
+
             const summaryType = activeMode === 'history' ? 'real' : activeMode;
             const positions = computePositions(summaryType);
 
@@ -593,7 +824,7 @@
 
             if (activeMode === 'history') {
                 document.getElementById('table-title').innerText = '📜 全部買賣與股息流水帳';
-                document.getElementById('table-subtitle').innerText = '包含真實倉與虛擬測試倉的所有買賣及派息紀錄';
+                document.getElementById('table-subtitle').innerText = '包含真實倉與虛擬測試倉的所有買賣及派息紀錄（可直接修改或刪除任一筆）';
                 thead.innerHTML = `
                     <tr>
                         <th class="py-3.5 px-4">日期</th>
@@ -629,7 +860,10 @@
                             <td class="py-3 px-3 text-right font-mono">${formatNum(t.price, 3)}</td>
                             <td class="py-3 px-3 text-right font-mono text-slate-400">${formatNum(t.fee, 2)}</td>
                             <td class="py-3 px-4 text-xs"><span class="text-indigo-200 font-semibold">${t.source || ''}</span> <span class="text-slate-400 ml-1">${t.notes || ''}</span></td>
-                            <td class="py-3 px-3 text-center"><button onclick="deleteTrade(${t.id})" class="text-xs text-rose-300 hover:text-rose-200 hover:underline font-bold">刪除</button></td>
+                            <td class="py-3 px-3 text-center whitespace-nowrap space-x-2">
+                                <button onclick="openEditTradeModal(${t.id})" class="text-xs bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold px-2.5 py-1 rounded-lg">✏️ 修改</button>
+                                <button onclick="deleteTrade(${t.id})" class="text-xs text-rose-300 hover:text-rose-200 hover:underline font-bold">刪除</button>
+                            </td>
                         </tr>`;
                 }).join('');
                 return;
@@ -637,7 +871,7 @@
 
             document.getElementById('table-title').innerText = activeMode === 'real' ? '💼 真實持倉明細' : '🧪 虛擬測試倉明細（Gemini Task 實戰驗證）';
             document.getElementById('table-subtitle').innerText = activeMode === 'real'
-                ? '支援分批買賣與股息記錄，清倉後的最終賺蝕會保留於「已實現損益」與「含息總盈虧」'
+                ? '支援分批買賣與股息記錄，若需修改舊紀錄可切換至「📜 交易與股息流水帳」點擊修改'
                 : '模擬買入每日推薦標的，用來驗證分析策略的真實勝率與含息總報酬';
 
             thead.innerHTML = `
@@ -695,6 +929,8 @@
         }
 
         function openTradeModal(prefillTicker = '', prefillAction = 'BUY') {
+            editingTradeId = null;
+            document.getElementById('trade-modal-title').innerText = '✨ 新增買賣 / 股息紀錄';
             document.getElementById('t-type').value = activeMode === 'virtual' ? 'virtual' : 'real';
             document.getElementById('t-action').value = prefillAction;
             document.getElementById('t-ticker').value = prefillTicker;
@@ -703,6 +939,24 @@
             document.getElementById('t-price').value = '';
             document.getElementById('t-fee').value = '0';
             document.getElementById('t-notes').value = '';
+            onActionChange();
+            document.getElementById('trade-modal').classList.remove('hidden');
+        }
+
+        function openEditTradeModal(id) {
+            const t = allTrades.find(x => x.id === id);
+            if (!t) return;
+            editingTradeId = id;
+            document.getElementById('trade-modal-title').innerText = `✏️ 修改紀錄 (#${id})`;
+            document.getElementById('t-type').value = t.portfolio_type;
+            document.getElementById('t-action').value = t.action;
+            document.getElementById('t-ticker').value = t.ticker;
+            document.getElementById('t-date').value = t.trade_date;
+            document.getElementById('t-shares').value = t.shares;
+            document.getElementById('t-price').value = t.price;
+            document.getElementById('t-fee').value = t.fee || 0;
+            document.getElementById('t-source').value = t.source || '手動判斷';
+            document.getElementById('t-notes').value = t.notes || '';
             onActionChange();
             document.getElementById('trade-modal').classList.remove('hidden');
         }
@@ -728,10 +982,12 @@
             }
             const btn = document.getElementById('btn-submit-trade');
             btn.innerText = '儲存中...';
-            const { error } = await supabaseClient.from('portfolio_trades').insert([payload]);
+            const res = editingTradeId
+                ? await supabaseClient.from('portfolio_trades').update(payload).eq('id', editingTradeId)
+                : await supabaseClient.from('portfolio_trades').insert([payload]);
             btn.innerText = '儲存紀錄';
-            if (error) {
-                alert('儲存失敗：' + error.message);
+            if (res.error) {
+                alert('儲存失敗：' + res.error.message);
                 return;
             }
             closeTradeModal();
@@ -741,6 +997,60 @@
         async function deleteTrade(id) {
             if (!confirm('確定要刪除這筆紀錄嗎？')) return;
             await supabaseClient.from('portfolio_trades').delete().eq('id', id);
+            loadAllData();
+        }
+
+        // 定期存款 Modal 操作
+        function openDepositModal(id = null) {
+            editingDepositId = id;
+            const d = id ? allDeposits.find(x => x.id === id) : null;
+            document.getElementById('deposit-modal-title').innerText = d ? `✏️ 修改定期存款 (#${id})` : '🏦 新增定期存款 / 利息紀錄';
+            document.getElementById('d-bank').value = d ? d.bank_name : '';
+            document.getElementById('d-currency').value = d ? d.currency : 'HKD';
+            document.getElementById('d-principal').value = d ? d.principal : '';
+            document.getElementById('d-rate').value = d ? d.annual_rate : '';
+            document.getElementById('d-start').value = d ? d.start_date : new Date().toISOString().slice(0, 10);
+            document.getElementById('d-maturity').value = d ? d.maturity_date : '';
+            document.getElementById('d-status').value = d ? d.status : 'ACTIVE';
+            document.getElementById('d-actual').value = d ? (d.actual_interest || 0) : 0;
+            document.getElementById('d-notes').value = d ? (d.notes || '') : '';
+            document.getElementById('deposit-modal').classList.remove('hidden');
+        }
+        function closeDepositModal() { document.getElementById('deposit-modal').classList.add('hidden'); }
+
+        async function submitDeposit() {
+            const payload = {
+                bank_name: document.getElementById('d-bank').value.trim(),
+                currency: document.getElementById('d-currency').value,
+                principal: parseFloat(document.getElementById('d-principal').value),
+                annual_rate: parseFloat(document.getElementById('d-rate').value),
+                start_date: document.getElementById('d-start').value,
+                maturity_date: document.getElementById('d-maturity').value,
+                status: document.getElementById('d-status').value,
+                actual_interest: parseFloat(document.getElementById('d-actual').value) || 0,
+                notes: document.getElementById('d-notes').value.trim() || null
+            };
+            if (!payload.bank_name || isNaN(payload.principal) || isNaN(payload.annual_rate) || !payload.start_date || !payload.maturity_date) {
+                alert('請填寫銀行名稱、本金、年利率與起息/到期日！');
+                return;
+            }
+            const btn = document.getElementById('btn-submit-deposit');
+            btn.innerText = '儲存中...';
+            const res = editingDepositId
+                ? await supabaseClient.from('fixed_deposits').update(payload).eq('id', editingDepositId)
+                : await supabaseClient.from('fixed_deposits').insert([payload]);
+            btn.innerText = '儲存定存';
+            if (res.error) {
+                alert('儲存失敗：' + res.error.message);
+                return;
+            }
+            closeDepositModal();
+            loadAllData();
+        }
+
+        async function deleteDeposit(id) {
+            if (!confirm('確定要刪除這筆定期存款紀錄嗎？')) return;
+            await supabaseClient.from('fixed_deposits').delete().eq('id', id);
             loadAllData();
         }
 
