@@ -202,6 +202,10 @@
                     <h2 id="table-title" class="text-base font-bold text-white">💼 真實持倉明細</h2>
                     <p id="table-subtitle" class="text-xs text-slate-300 mt-0.5">支援分批買賣與股息記錄，清倉後的最終賺蝕會保留於「已實現損益」與「含息總盈虧」</p>
                 </div>
+                <label id="hide-closed-wrap" class="flex items-center gap-2 cursor-pointer bg-white/5 hover:bg-white/10 px-3 py-1.5 rounded-xl border border-white/15 text-xs font-bold text-slate-200 transition-colors">
+                    <input type="checkbox" id="hide-closed-toggle" onchange="renderView()" class="rounded border-white/30 bg-slate-900 text-cyan-500">
+                    <span>僅看持有中 (隱藏已清倉/僅收息)</span>
+                </label>
             </div>
 
             <div class="overflow-x-auto">
@@ -237,6 +241,7 @@
                             <option value="BUY">🟢 買入 (BUY)</option>
                             <option value="SELL">🔴 賣出 (SELL)</option>
                             <option value="DIVIDEND">💰 實收股息 (DIVIDEND)</option>
+                            <option value="PNL">📌 歷史結算淨賺蝕 (PNL)</option>
                         </select>
                     </div>
                 </div>
@@ -537,6 +542,13 @@
                 document.getElementById('t-shares').value = '1';
                 document.getElementById('t-fee').value = '0';
                 document.getElementById('t-source').value = '股息入帳';
+            } else if (act === 'PNL') {
+                sharesWrap.classList.add('hidden');
+                feeWrap.classList.add('hidden');
+                priceWrap.classList.add('col-span-3');
+                priceLabel.innerText = '最終淨賺(+)或淨蝕(-)總額';
+                document.getElementById('t-shares').value = '1';
+                document.getElementById('t-fee').value = '0';
             } else {
                 sharesWrap.classList.remove('hidden');
                 feeWrap.classList.remove('hidden');
@@ -595,20 +607,28 @@
             filtered.forEach(t => {
                 const tk = t.ticker;
                 if (!map[tk]) {
-                    map[tk] = { ticker: tk, currency: tk.toUpperCase().endsWith('.HK') ? 'HKD' : 'USD', shares: 0, totalCost: 0, totalBoughtCost: 0, realizedPnl: 0, dividendTotal: 0, lastSource: t.source || '', lastNotes: t.notes || '' };
+                    map[tk] = { ticker: tk, currency: tk.toUpperCase().endsWith('.HK') ? 'HKD' : 'USD', shares: 0, totalCost: 0, totalBoughtCost: 0, realizedPnl: 0, dividendTotal: 0, hasBuy: false, hasSell: false, missingCost: false, lastSource: t.source || '', lastNotes: t.notes || '' };
                 }
                 const pos = map[tk];
                 const sh = Number(t.shares) || 0, px = Number(t.price) || 0, fee = Number(t.fee) || 0;
                 if (t.action === 'BUY') {
+                    pos.hasBuy = true;
                     const amt = (sh * px) + fee;
                     pos.totalCost += amt; pos.totalBoughtCost += amt; pos.shares += sh;
                 } else if (t.action === 'SELL') {
+                    pos.hasSell = true;
                     const avgCost = pos.shares > 0 ? (pos.totalCost / pos.shares) : 0;
-                    const sellShares = Math.min(sh, pos.shares);
-                    pos.realizedPnl += ((px - avgCost) * sellShares) - fee;
-                    pos.totalCost -= (avgCost * sellShares); pos.shares -= sellShares;
+                    const matchedShares = Math.min(sh, pos.shares);
+                    const unmatchedShares = sh - matchedShares;
+                    if (unmatchedShares > 0.0001) pos.missingCost = true;
+                    // 有買入成本的部分算價差，缺買入成本的部分直接計入賣出實收款
+                    pos.realizedPnl += ((px - avgCost) * matchedShares) + (px * unmatchedShares) - fee;
+                    pos.totalCost -= (avgCost * matchedShares);
+                    pos.shares -= matchedShares;
                 } else if (t.action === 'DIVIDEND') {
                     pos.dividendTotal += (sh * px);
+                } else if (t.action === 'PNL') {
+                    pos.realizedPnl += (sh * px);
                 }
                 if (t.source && t.action !== 'DIVIDEND') pos.lastSource = t.source;
                 if (t.notes) pos.lastNotes = t.notes;
@@ -755,6 +775,10 @@
 
         function renderView() {
             const fx = parseFloat(document.getElementById('fx-rate').value) || 7.78;
+            const hideClosedWrap = document.getElementById('hide-closed-wrap');
+            if (hideClosedWrap) {
+                hideClosedWrap.classList.toggle('hidden', activeMode === 'income' || activeMode === 'history');
+            }
             if (activeMode === 'income') {
                 renderIncomeMode(fx);
                 return;
@@ -849,14 +873,14 @@
                         : '<span class="px-2 py-0.5 rounded bg-fuchsia-500/20 text-pink-200 text-xs font-bold">🧪 虛擬</span>';
                     const actTag = t.action === 'BUY'
                         ? '<span class="text-emerald-300 font-bold">買入</span>'
-                        : (t.action === 'SELL' ? '<span class="text-rose-300 font-bold">賣出</span>' : '<span class="text-amber-300 font-bold">💰 股息</span>');
+                        : (t.action === 'SELL' ? '<span class="text-rose-300 font-bold">賣出</span>' : (t.action === 'PNL' ? '<span class="text-fuchsia-300 font-bold">📌 結算賺蝕</span>' : '<span class="text-amber-300 font-bold">💰 股息</span>'));
                     return `
                         <tr class="hover:bg-white/5 transition-colors">
                             <td class="py-3 px-4 font-mono text-slate-300">${t.trade_date}</td>
                             <td class="py-3 px-3 text-center">${typeTag}</td>
                             <td class="py-3 px-3 text-center">${actTag}</td>
                             <td class="py-3 px-4 font-mono font-bold text-white">${t.ticker}</td>
-                            <td class="py-3 px-3 text-right font-mono">${t.action === 'DIVIDEND' ? '--' : formatNum(t.shares, 2)}</td>
+                            <td class="py-3 px-3 text-right font-mono">${(t.action === 'DIVIDEND' || t.action === 'PNL') ? '--' : formatNum(t.shares, 2)}</td>
                             <td class="py-3 px-3 text-right font-mono">${formatNum(t.price, 3)}</td>
                             <td class="py-3 px-3 text-right font-mono text-slate-400">${formatNum(t.fee, 2)}</td>
                             <td class="py-3 px-4 text-xs"><span class="text-indigo-200 font-semibold">${t.source || ''}</span> <span class="text-slate-400 ml-1">${t.notes || ''}</span></td>
@@ -888,22 +912,46 @@
                     <th class="py-3.5 px-3 text-center">操作</th>
                 </tr>`;
 
-            if (!positions.length) {
-                tbody.innerHTML = `<tr><td colspan="10" class="p-8 text-center text-slate-300">目前此倉位尚無紀錄，點擊右上角「+ 新增買賣 / 股息」即可開始追蹤！</td></tr>`;
+            const hideClosed = document.getElementById('hide-closed-toggle')?.checked;
+            let displayPositions = [...positions].sort((a, b) => {
+                const aOpen = a.shares > 0.0001 ? 1 : 0;
+                const bOpen = b.shares > 0.0001 ? 1 : 0;
+                if (aOpen !== bOpen) return bOpen - aOpen;
+                return Math.abs(b.totalNetPnl) - Math.abs(a.totalNetPnl);
+            });
+            if (hideClosed) {
+                displayPositions = displayPositions.filter(p => p.shares > 0.0001);
+            }
+
+            if (!displayPositions.length) {
+                tbody.innerHTML = `<tr><td colspan="10" class="p-8 text-center text-slate-300">目前此條件下尚無紀錄，點擊右上角「+ 新增買賣 / 股息」或取消「僅看持有中」即可查看！</td></tr>`;
                 return;
             }
 
-            tbody.innerHTML = positions.map(p => {
+            tbody.innerHTML = displayPositions.map(p => {
                 const cSym = p.currency === 'HKD' ? 'HK$' : '$';
                 const isClosed = p.shares <= 0.0001;
                 const unrealCls = (p.unrealizedPnl || 0) > 0 ? 'text-emerald-300' : ((p.unrealizedPnl || 0) < 0 ? 'text-rose-300' : 'text-slate-300');
                 const realCls = p.realizedPnl > 0 ? 'text-emerald-300' : (p.realizedPnl < 0 ? 'text-rose-300' : 'text-slate-400');
                 const netCls = p.totalNetPnl > 0 ? 'text-emerald-300' : (p.totalNetPnl < 0 ? 'text-rose-300' : 'text-white');
 
+                let statusBadge = '';
+                if (p.missingCost) {
+                    statusBadge = '<span class="text-[11px] bg-amber-500/25 border border-amber-400/40 px-1.5 py-0.5 rounded text-amber-200 ml-1" title="找不到買入紀錄，已實現數字為賣出實收款項">⚠️ 缺買入成本</span>';
+                } else if (isClosed) {
+                    if (!p.hasBuy && !p.hasSell && p.dividendTotal > 0) {
+                        statusBadge = '<span class="text-[11px] bg-amber-500/15 px-1.5 py-0.5 rounded text-amber-200 ml-1">💰 僅有股息</span>';
+                    } else if (!p.hasBuy && !p.hasSell) {
+                        statusBadge = '<span class="text-[11px] bg-fuchsia-500/20 px-1.5 py-0.5 rounded text-pink-200 ml-1">📌 歷史結算</span>';
+                    } else {
+                        statusBadge = '<span class="text-[11px] bg-white/15 px-1.5 py-0.5 rounded text-cyan-200 ml-1">已清倉</span>';
+                    }
+                }
+
                 return `
                     <tr class="hover:bg-white/5 transition-colors ${isClosed ? 'opacity-75' : ''}">
                         <td class="py-3.5 px-4">
-                            <div class="font-mono font-bold text-base text-white">${p.ticker} ${isClosed ? '<span class="text-[11px] bg-white/15 px-1.5 py-0.5 rounded text-cyan-200 ml-1">已清倉</span>' : ''}</div>
+                            <div class="font-mono font-bold text-base text-white">${p.ticker} ${statusBadge}</div>
                             <div class="text-xs text-slate-300">${p.quote?.company_name || p.currency}</div>
                         </td>
                         <td class="py-3.5 px-3 text-right font-mono font-semibold">${formatNum(p.shares, 2)}</td>
@@ -970,9 +1018,9 @@
                 action: act,
                 ticker: document.getElementById('t-ticker').value.trim().toUpperCase(),
                 trade_date: document.getElementById('t-date').value,
-                shares: act === 'DIVIDEND' ? 1 : parseFloat(document.getElementById('t-shares').value),
+                shares: (act === 'DIVIDEND' || act === 'PNL') ? 1 : parseFloat(document.getElementById('t-shares').value),
                 price: parseFloat(document.getElementById('t-price').value),
-                fee: act === 'DIVIDEND' ? 0 : (parseFloat(document.getElementById('t-fee').value) || 0),
+                fee: (act === 'DIVIDEND' || act === 'PNL') ? 0 : (parseFloat(document.getElementById('t-fee').value) || 0),
                 source: document.getElementById('t-source').value,
                 notes: document.getElementById('t-notes').value.trim() || null
             };
