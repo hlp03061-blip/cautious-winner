@@ -200,7 +200,7 @@
             <div class="px-6 py-4 border-b border-white/10 flex flex-wrap justify-between items-center gap-2">
                 <div>
                     <h2 id="table-title" class="text-base font-bold text-white">💼 真實持倉明細</h2>
-                    <p id="table-subtitle" class="text-xs text-slate-300 mt-0.5">支援分批買賣與股息記錄，清倉後的最終賺蝕會保留於「已實現損益」與「含息總盈虧」</p>
+                    <p id="table-subtitle" class="text-xs text-slate-300 mt-0.5">點擊股票代號或「📋 明細」即可展開該股專屬流水帳與小計，方便核對及修改</p>
                 </div>
                 <label id="hide-closed-wrap" class="flex items-center gap-2 cursor-pointer bg-white/5 hover:bg-white/10 px-3 py-1.5 rounded-xl border border-white/15 text-xs font-bold text-slate-200 transition-colors">
                     <input type="checkbox" id="hide-closed-toggle" onchange="renderView()" class="rounded border-white/30 bg-slate-900 text-cyan-500">
@@ -219,8 +219,50 @@
         </section>
     </div>
 
-    <!-- 新增 / 修改 買賣與股息紀錄 Modal -->
-    <div id="trade-modal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <!-- 個別股票專屬流水帳 Modal -->
+    <div id="stock-ledger-modal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass-strong rounded-2xl shadow-2xl w-full max-w-4xl overflow-hidden border border-white/20">
+            <div class="bg-gradient-to-r from-cyan-600/80 via-indigo-600/80 to-fuchsia-600/80 px-6 py-4 flex justify-between items-center gap-3">
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <h3 id="ledger-title" class="text-lg font-bold text-white font-mono">📋 股票專屬流水帳</h3>
+                    <span id="ledger-scope-badge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-white/20 text-white"></span>
+                </div>
+                <button onclick="closeStockLedgerModal()" class="text-white/70 hover:text-white font-bold text-2xl leading-none">&times;</button>
+            </div>
+
+            <!-- 小計摘要列 -->
+            <div id="ledger-summary-bar" class="grid grid-cols-2 sm:grid-cols-4 gap-3 px-6 py-4 bg-white/5 border-b border-white/10 text-xs"></div>
+
+            <!-- 該股流水帳明細表 -->
+            <div class="max-h-[55vh] overflow-y-auto overflow-x-auto">
+                <table class="min-w-full text-left border-collapse">
+                    <thead class="sticky top-0 bg-slate-900/95 backdrop-blur text-xs font-bold text-indigo-200 uppercase tracking-wider border-b border-white/10">
+                        <tr>
+                            <th class="py-3 px-4">日期</th>
+                            <th class="py-3 px-3 text-center">類型</th>
+                            <th class="py-3 px-3 text-right">股數</th>
+                            <th class="py-3 px-3 text-right">單價 / 金額</th>
+                            <th class="py-3 px-3 text-right">手續費</th>
+                            <th class="py-3 px-4">來源 / 備註</th>
+                            <th class="py-3 px-4 text-center">操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="ledger-tbody" class="divide-y divide-white/10 text-sm"></tbody>
+                </table>
+            </div>
+
+            <div class="px-6 py-4 bg-white/5 border-t border-white/10 flex flex-wrap justify-between items-center gap-3">
+                <div class="flex items-center gap-2">
+                    <button id="ledger-add-trade" class="text-xs bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold px-3.5 py-2 rounded-xl transition-colors">+ 新增買賣</button>
+                    <button id="ledger-add-div" class="text-xs bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/30 text-amber-200 font-bold px-3.5 py-2 rounded-xl transition-colors">+ 新增股息</button>
+                </div>
+                <button onclick="closeStockLedgerModal()" class="px-5 py-2 rounded-xl text-sm font-bold text-slate-200 hover:text-white bg-white/10 border border-white/15">關閉</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 新增 / 修改 買賣與股息紀錄 Modal（z-[60] 疊加於專屬流水帳之上） -->
+    <div id="trade-modal" class="hidden fixed inset-0 z-[60] overflow-y-auto bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="glass-strong rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden border border-white/20">
             <div class="bg-gradient-to-r from-indigo-600/80 to-fuchsia-600/80 px-6 py-4 flex justify-between items-center">
                 <h3 id="trade-modal-title" class="text-lg font-bold text-white">✨ 新增買賣 / 股息紀錄</h3>
@@ -396,6 +438,8 @@
         let activeMode = 'real'; // 'real' | 'virtual' | 'history' | 'income'
         let editingTradeId = null;
         let editingDepositId = null;
+        let activeLedgerTicker = null;
+        let activeLedgerType = null;
 
         async function checkAuthAndInit() {
             const isInviteOrRecovery = window.location.hash.includes('type=invite') || window.location.hash.includes('type=recovery');
@@ -621,7 +665,6 @@
                     const matchedShares = Math.min(sh, pos.shares);
                     const unmatchedShares = sh - matchedShares;
                     if (unmatchedShares > 0.0001) pos.missingCost = true;
-                    // 有買入成本的部分算價差，缺買入成本的部分直接計入賣出實收款
                     pos.realizedPnl += ((px - avgCost) * matchedShares) + (px * unmatchedShares) - fee;
                     pos.totalCost -= (avgCost * matchedShares);
                     pos.shares -= matchedShares;
@@ -657,7 +700,6 @@
         function renderIncomeMode(fx) {
             const toHkd = (amt, curr) => curr === 'USD' ? amt * fx : amt;
             const activeDeps = allDeposits.filter(d => d.status === 'ACTIVE');
-            const settledDeps = allDeposits.filter(d => d.status === 'SETTLED');
 
             let activePrinHkd = 0, activePrinHk = 0, activePrinUs = 0, expectedIntHkd = 0, soonCount = 0;
             const today = new Date(); today.setHours(0,0,0,0);
@@ -674,8 +716,7 @@
 
             const realizedIntHkd = allDeposits.reduce((acc, d) => acc + toHkd(Number(d.actual_interest) || 0, d.currency), 0);
 
-            // 月度被動收入彙總（真實倉股息 + 已實收定期利息）
-            const monthlyMap = {}; // 'YYYY-MM' -> { divHkd, intHkd }
+            const monthlyMap = {};
             allTrades.filter(t => t.portfolio_type === 'real' && t.action === 'DIVIDEND').forEach(t => {
                 const ym = t.trade_date.slice(0, 7);
                 if (!monthlyMap[ym]) monthlyMap[ym] = { divHkd: 0, intHkd: 0 };
@@ -895,8 +936,8 @@
 
             document.getElementById('table-title').innerText = activeMode === 'real' ? '💼 真實持倉明細' : '🧪 虛擬測試倉明細（Gemini Task 實戰驗證）';
             document.getElementById('table-subtitle').innerText = activeMode === 'real'
-                ? '支援分批買賣與股息記錄，若需修改舊紀錄可切換至「📜 交易與股息流水帳」點擊修改'
-                : '模擬買入每日推薦標的，用來驗證分析策略的真實勝率與含息總報酬';
+                ? '點擊股票代號或「📋 明細」即可展開該股專屬流水帳，直接核對、修改或補入紀錄'
+                : '模擬買入每日推薦標的，點擊代號或「📋 明細」可查看該股所有測試進出紀錄';
 
             thead.innerHTML = `
                 <tr>
@@ -951,7 +992,10 @@
                 return `
                     <tr class="hover:bg-white/5 transition-colors ${isClosed ? 'opacity-75' : ''}">
                         <td class="py-3.5 px-4">
-                            <div class="font-mono font-bold text-base text-white">${p.ticker} ${statusBadge}</div>
+                            <div class="font-mono font-bold text-base text-white">
+                                <button onclick="openStockLedgerModal('${p.ticker}', '${summaryType}')" class="hover:text-cyan-300 underline decoration-white/25 hover:decoration-cyan-300 underline-offset-4 transition-colors text-left">${p.ticker}</button>
+                                ${statusBadge}
+                            </div>
                             <div class="text-xs text-slate-300">${p.quote?.company_name || p.currency}</div>
                         </td>
                         <td class="py-3.5 px-3 text-right font-mono font-semibold">${formatNum(p.shares, 2)}</td>
@@ -969,17 +1013,111 @@
                             ${p.lastNotes ? `<div class="text-slate-300 mt-1 truncate" title="${p.lastNotes}">${p.lastNotes}</div>` : ''}
                         </td>
                         <td class="py-3.5 px-3 text-center whitespace-nowrap space-x-1">
+                            <button onclick="openStockLedgerModal('${p.ticker}', '${summaryType}')" class="text-xs bg-indigo-500/25 hover:bg-indigo-500/40 border border-indigo-400/30 text-indigo-100 font-bold px-2.5 py-1 rounded-lg transition-colors">📋 明細</button>
                             <button onclick="openTradeModal('${p.ticker}', 'BUY')" class="text-xs bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold px-2.5 py-1 rounded-lg transition-colors">+ 買賣</button>
                             <button onclick="openTradeModal('${p.ticker}', 'DIVIDEND')" class="text-xs bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/30 text-amber-200 font-bold px-2.5 py-1 rounded-lg transition-colors">+ 股息</button>
                         </td>
                     </tr>`;
             }).join('');
+
+            if (activeLedgerTicker && !document.getElementById('stock-ledger-modal').classList.contains('hidden')) {
+                renderStockLedgerModal();
+            }
         }
 
-        function openTradeModal(prefillTicker = '', prefillAction = 'BUY') {
+        function openStockLedgerModal(ticker, portfolioType) {
+            activeLedgerTicker = ticker;
+            activeLedgerType = portfolioType || (activeMode === 'virtual' ? 'virtual' : 'real');
+            renderStockLedgerModal();
+            document.getElementById('stock-ledger-modal').classList.remove('hidden');
+        }
+
+        function closeStockLedgerModal() {
+            activeLedgerTicker = null;
+            activeLedgerType = null;
+            document.getElementById('stock-ledger-modal').classList.add('hidden');
+        }
+
+        function renderStockLedgerModal() {
+            if (!activeLedgerTicker) return;
+            const ticker = activeLedgerTicker;
+            const pType = activeLedgerType;
+            const cSym = ticker.toUpperCase().endsWith('.HK') ? 'HK$' : '$';
+            const quote = latestPrices[ticker];
+            const compName = quote?.company_name ? ` · ${quote.company_name}` : '';
+
+            document.getElementById('ledger-title').innerText = `📋 ${ticker}${compName}`;
+            document.getElementById('ledger-scope-badge').innerText = pType === 'virtual' ? '🧪 虛擬測試倉' : '💼 真實持倉';
+
+            const stockTrades = allTrades.filter(t => t.ticker === ticker && t.portfolio_type === pType);
+            const pos = computePositions(pType).find(p => p.ticker === ticker);
+
+            let boughtShares = 0, boughtAmt = 0, soldShares = 0, soldAmt = 0, divAmt = 0;
+            stockTrades.forEach(t => {
+                const sh = Number(t.shares) || 0, px = Number(t.price) || 0, fee = Number(t.fee) || 0;
+                if (t.action === 'BUY') { boughtShares += sh; boughtAmt += (sh * px) + fee; }
+                else if (t.action === 'SELL') { soldShares += sh; soldAmt += (sh * px) - fee; }
+                else if (t.action === 'DIVIDEND') { divAmt += (sh * px); }
+            });
+
+            const netPnl = pos ? pos.totalNetPnl : 0;
+            const netCls = netPnl > 0 ? 'text-emerald-300' : (netPnl < 0 ? 'text-rose-300' : 'text-white');
+
+            document.getElementById('ledger-summary-bar').innerHTML = `
+                <div class="bg-white/5 border border-white/10 rounded-xl p-3">
+                    <div class="text-slate-400">累計買入 (${stockTrades.filter(t => t.action === 'BUY').length} 筆)</div>
+                    <div class="font-mono font-bold text-emerald-300 text-sm mt-1">${formatNum(boughtShares, 2)} 股</div>
+                    <div class="font-mono text-slate-300 text-[11px] mt-0.5">${cSym}${formatNum(boughtAmt, 2)}</div>
+                </div>
+                <div class="bg-white/5 border border-white/10 rounded-xl p-3">
+                    <div class="text-slate-400">累計賣出 (${stockTrades.filter(t => t.action === 'SELL').length} 筆)</div>
+                    <div class="font-mono font-bold text-rose-300 text-sm mt-1">${formatNum(soldShares, 2)} 股</div>
+                    <div class="font-mono text-slate-300 text-[11px] mt-0.5">${cSym}${formatNum(soldAmt, 2)}</div>
+                </div>
+                <div class="bg-white/5 border border-white/10 rounded-xl p-3">
+                    <div class="text-slate-400">累計股息 (${stockTrades.filter(t => t.action === 'DIVIDEND').length} 筆)</div>
+                    <div class="font-mono font-bold text-amber-300 text-sm mt-1">+${cSym}${formatNum(divAmt, 2)}</div>
+                    <div class="font-mono text-slate-300 text-[11px] mt-0.5">目前持有 ${formatNum(pos?.shares || 0, 2)} 股</div>
+                </div>
+                <div class="bg-white/5 border border-white/10 rounded-xl p-3">
+                    <div class="text-slate-400">含息總賺蝕 (共 ${stockTrades.length} 筆)</div>
+                    <div class="font-mono font-bold text-sm mt-1 ${netCls}">${netPnl >= 0 ? '+' : ''}${cSym}${formatNum(netPnl, 2)}</div>
+                    <div class="font-mono text-slate-300 text-[11px] mt-0.5">${pos?.missingCost ? '⚠️ 缺買入成本' : (pos?.shares > 0.0001 ? `均價 ${cSym}${formatNum(pos.avgCost, 3)}` : '已清倉 / 無餘股')}</div>
+                </div>`;
+
+            const rev = [...stockTrades].reverse();
+            const tbody = document.getElementById('ledger-tbody');
+            if (!rev.length) {
+                tbody.innerHTML = `<tr><td colspan="7" class="p-8 text-center text-slate-300">尚無 ${ticker} 的交易或股息紀錄。</td></tr>`;
+            } else {
+                tbody.innerHTML = rev.map(t => {
+                    const actTag = t.action === 'BUY'
+                        ? '<span class="text-emerald-300 font-bold">買入</span>'
+                        : (t.action === 'SELL' ? '<span class="text-rose-300 font-bold">賣出</span>' : (t.action === 'PNL' ? '<span class="text-fuchsia-300 font-bold">📌 結算賺蝕</span>' : '<span class="text-amber-300 font-bold">💰 股息</span>'));
+                    return `
+                        <tr class="hover:bg-white/5 transition-colors">
+                            <td class="py-3 px-4 font-mono text-slate-300 whitespace-nowrap">${t.trade_date}</td>
+                            <td class="py-3 px-3 text-center whitespace-nowrap">${actTag}</td>
+                            <td class="py-3 px-3 text-right font-mono">${(t.action === 'DIVIDEND' || t.action === 'PNL') ? '--' : formatNum(t.shares, 2)}</td>
+                            <td class="py-3 px-3 text-right font-mono">${cSym}${formatNum(t.price, 3)}</td>
+                            <td class="py-3 px-3 text-right font-mono text-slate-400">${formatNum(t.fee, 2)}</td>
+                            <td class="py-3 px-4 text-xs"><span class="text-indigo-200 font-semibold">${t.source || ''}</span> <span class="text-slate-400 ml-1">${t.notes || ''}</span></td>
+                            <td class="py-3 px-4 text-center whitespace-nowrap space-x-2">
+                                <button onclick="openEditTradeModal(${t.id})" class="text-xs bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold px-2.5 py-1 rounded-lg">✏️ 修改</button>
+                                <button onclick="deleteTrade(${t.id})" class="text-xs text-rose-300 hover:text-rose-200 hover:underline font-bold">刪除</button>
+                            </td>
+                        </tr>`;
+                }).join('');
+            }
+
+            document.getElementById('ledger-add-trade').onclick = () => openTradeModal(ticker, 'BUY', pType);
+            document.getElementById('ledger-add-div').onclick = () => openTradeModal(ticker, 'DIVIDEND', pType);
+        }
+
+        function openTradeModal(prefillTicker = '', prefillAction = 'BUY', forceType = null) {
             editingTradeId = null;
             document.getElementById('trade-modal-title').innerText = '✨ 新增買賣 / 股息紀錄';
-            document.getElementById('t-type').value = activeMode === 'virtual' ? 'virtual' : 'real';
+            document.getElementById('t-type').value = forceType || (activeMode === 'virtual' ? 'virtual' : 'real');
             document.getElementById('t-action').value = prefillAction;
             document.getElementById('t-ticker').value = prefillTicker;
             document.getElementById('t-date').value = new Date().toISOString().slice(0, 10);
